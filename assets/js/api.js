@@ -676,15 +676,27 @@ function updateOutletUi(outlet = null) {
     menuLoading: false,
     outletCode: code,
     outletName: name,
+    outletAddress: String(outlet?.address || ""),
     searchKeyword: String(outlet?.searchKeyword || ""),
     outletCategory: String(outlet?.category || ""),
-    pickupStatus: "",
-    pickupMessage: "",
+    pickupStatus: previousState.outletCode === code ? previousState.pickupStatus || "" : "",
+    pickupMessage: previousState.outletCode === code ? previousState.pickupMessage || "" : "",
   });
   outletStatusRequestId++;
   renderKopkenOutletLiveStatus();
 
-  if (selectedOutletName) selectedOutletName.textContent = name || "Belum dipilih";
+  if (selectedOutletName) {
+    selectedOutletName.textContent = name || "Belum dipilih";
+    let detail = document.getElementById("selectedOutletIdentity");
+    if (!detail) {
+      detail = document.createElement("p");
+      detail.id = "selectedOutletIdentity";
+      detail.style.cssText = "font-size:12px;line-height:1.5;margin:5px 0;overflow-wrap:anywhere";
+      selectedOutletName.insertAdjacentElement("afterend", detail);
+    }
+    detail.textContent = code ? [outlet?.address || "", "Kode outlet " + code].filter(Boolean).join(" · ") : "";
+    detail.hidden = !code;
+  }
   if (outletSearch && name) outletSearch.value = name;
   if (outletHint) {
     outletHint.textContent = name
@@ -696,6 +708,23 @@ function updateOutletUi(outlet = null) {
   if (pageAddress && name) pageAddress.value = name;
   if (typeof window.syncCheckoutOutletField === "function") window.syncCheckoutOutletField();
 }
+
+window.resolveSelectedKopkenOutlet = async function() {
+  const state = getKopiKenanganOutletState();
+  const code = String(state.outletCode || "");
+  if (!code) throw new Error("Pilih outlet dahulu");
+  const keyword = String(state.outletName || code).replace(/^kopi\s+kenangan\s*-\s*/i, "").trim();
+  const response = await fetch(KOPKEN_CATALOG_API + "?" + new URLSearchParams({ action: "outlets", keyword }), {
+    headers: getBrandCatalogHeaders(), cache: "no-store", signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("Identitas outlet belum bisa diperiksa");
+  const result = await response.json();
+  const exact = result.outlets?.find(outlet => String(getOutletCode(outlet)) === code);
+  if (!exact) throw new Error("Outlet tersimpan belum ditemukan. Pilih ulang outlet yang benar.");
+  if (getKopiKenanganOutletState().outletCode !== code) throw new Error("Pilihan outlet berubah");
+  saveSelectedOutlet({ ...exact, code, searchKeyword: state.searchKeyword });
+  return { code, name: getOutletDisplayName(exact), address: exact.address || "" };
+};
 
 function saveSelectedOutlet(outlet) {
   localStorage.setItem(SELECTED_OUTLET_STORAGE_KEY, JSON.stringify(outlet));
@@ -718,7 +747,14 @@ function loadSelectedOutlet() {
     }
     updateOutletUi(savedOutlet);
     const outletCode = getOutletCode(savedOutlet);
-    if (outletCode) window.loadDynamicMenu(outletCode);
+    if (outletCode) {
+      window.resolveSelectedKopkenOutlet().then(() => window.loadDynamicMenu(outletCode)).catch(() => {
+        if (getKopiKenanganOutletState().outletCode !== outletCode) return;
+        clearSelectedOutletState();
+        const search = document.getElementById("outletSearch");
+        if (search) search.placeholder = "Pilih ulang outlet untuk memastikan lokasi";
+      });
+    }
   } catch (error) {
     localStorage.removeItem(SELECTED_OUTLET_STORAGE_KEY);
     updateOutletUi(null);
@@ -1525,6 +1561,7 @@ window.validateKopkenCartAvailability = async function() {
   const outlet = getKopiKenanganOutletState();
   const code = String(outlet.outletCode || "");
   if (!code || !outlet.selected) throw new Error("Pilih outlet Kopi Kenangan dahulu sebelum melanjutkan.");
+  await window.resolveSelectedKopkenOutlet();
   let latest;
   try { latest = await loadLiveKopkenMenu(code); }
   catch { throw new Error("Ketersediaan menu outlet belum bisa diperiksa. Periksa koneksi lalu coba lagi sebelum transfer."); }

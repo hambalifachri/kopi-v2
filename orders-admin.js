@@ -817,7 +817,7 @@ function renderOrderCard(order) {
     <div class="order-summary">
       <div><span>Customer</span><strong>${escapeHtml(order.customer_name)}</strong></div>
       <div><span>Kontak</span><strong>${escapeHtml(contact || "-")}</strong></div>
-      <div><span>Outlet</span><strong>${escapeHtml(order.customer_address)}</strong></div>
+      <div><span>Outlet</span><strong>${escapeHtml(order.customer_address)}</strong>${getStoredOutletIdentity(order) ? `<small style="display:block;overflow-wrap:anywhere">${escapeHtml(getStoredOutletIdentity(order).address || "")}<br>Kode outlet ${escapeHtml(getStoredOutletIdentity(order).code)}</small>` : ""}</div>
       <div><span>Total Bayar</span><strong>${rupiah.format(order.total || order.subtotal || 0)}</strong></div>
       ${order.company_name ? `<div><span>Perusahaan</span><strong>${escapeHtml(order.company_name)}</strong></div>` : ""}
       <div><span>Pickup</span><strong>${escapeHtml(order.pickup_time || "-")}</strong></div>
@@ -898,14 +898,14 @@ async function saveEditedOutlet(event) {
   try {
     const original = outletEditOrder;
     const { data: catalogOutlet, error: catalogError } = await client.from("kopken_outlets_catalog")
-      .select("outlet_name,menu")
+      .select("outlet_name,outlet_address,menu")
       .eq("outlet_code", selectedOutlet.outlet_code)
       .single();
     if (catalogError || !catalogOutlet?.outlet_name || !catalogOutlet.menu?.data?.menu_groups?.length) {
       throw new Error("Outlet atau menu belum tersedia di katalog. Pilih outlet lain.");
     }
     const { data: latest, error: readError } = await client.from(config.ordersTable)
-      .select("status,customer_address,updated_at")
+      .select("status,customer_address,updated_at,items,batches")
       .eq("id", original.id)
       .single();
     if (readError) throw readError;
@@ -916,7 +916,7 @@ async function saveEditedOutlet(event) {
       throw new Error("Outlet pesanan yang selesai atau dibatalkan tidak dapat diubah.");
     }
     const newName = catalogOutlet.outlet_name;
-    if (newName === original.address) throw new Error("Outlet yang dipilih sama dengan outlet saat ini.");
+    if (newName === original.address && getStoredOutletIdentity(latest)?.code === selectedOutlet.outlet_code) throw new Error("Outlet yang dipilih sama dengan outlet saat ini.");
     const warning = original.status === "processing"
       ? "Pastikan batch di outlet lama belum dibayar. Perubahan ini tidak mengulang reservasi atau bot otomatis."
       : "Harga dan ketersediaan menu dapat berbeda di outlet baru.";
@@ -924,8 +924,10 @@ async function saveEditedOutlet(event) {
       outletSaveStatus.textContent = "Perubahan dibatalkan.";
       return;
     }
+    const outletIdentity = { code: selectedOutlet.outlet_code, name: newName, address: catalogOutlet.outlet_address || "" };
+    const updateItem = item => ({ ...item, outlet: outletIdentity });
     const { data: updated, error: updateError } = await client.from(config.ordersTable)
-      .update({ customer_address: newName, updated_at: new Date().toISOString() })
+      .update({ customer_address: newName, items: (latest.items || []).map(updateItem), batches: (latest.batches || []).map(batch => ({ ...batch, items: (batch.items || []).map(updateItem) })), updated_at: new Date().toISOString() })
       .eq("id", original.id)
       .eq("status", original.status)
       .eq("customer_address", original.address)
@@ -980,6 +982,7 @@ function buildAdminOrderText(order) {
     `*Brand:* ${inferredBrand}`,
     `*Nama:* ${order.customer_name}`,
     `*Lokasi Outlet:* ${order.customer_address}`,
+    ...(getStoredOutletIdentity(order) ? ["*Kode Outlet:* " + getStoredOutletIdentity(order).code, "*Alamat Outlet:* " + getStoredOutletIdentity(order).address] : []),
     `*Jam Pickup:* ${order.pickup_time || "Sekarang"}`,
   ];
   if (inferredBrand === "Kopi Kenangan") {
@@ -1461,3 +1464,8 @@ client.auth.getSession().then(async ({ data }) => {
     subscribeToOrders();
   }
 });
+
+function getStoredOutletIdentity(order) {
+  return (order.items || []).find(item => item.outlet?.code && item.outlet.name === order.customer_address)?.outlet || null;
+}
+

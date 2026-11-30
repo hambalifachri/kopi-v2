@@ -1648,7 +1648,14 @@ async function uploadPaymentProof(file, orderId) {
   return client.storage.from(config.paymentProofBucket).getPublicUrl(data.path).data.publicUrl;
 }
 
+function getSelectedKopkenOutletSnapshot() {
+  if (getCartBrandId() !== "kopi-kenangan") return null;
+  const state = getKopiKenanganOutletState();
+  return state.outletCode ? { code: state.outletCode, name: state.outletName, address: state.outletAddress || "" } : null;
+}
+
 function serializeStoredOrderItem(item, qty = item.qty) {
+  const outlet = getSelectedKopkenOutletSnapshot();
   return {
     id: item.id,
     group: item.group,
@@ -1662,6 +1669,7 @@ function serializeStoredOrderItem(item, qty = item.qty) {
     note: item.note || "",
     resellerDiscount: item.resellerDiscount || 0,
     cartKey: item.cartKey || item.id,
+    ...(outlet ? { outlet } : {}),
   };
 }
 
@@ -1736,11 +1744,12 @@ async function createOrderRecord(formData) {
   return {
     id: orderId,
     createdAt: new Date().toISOString(),
+    outlet: getSelectedKopkenOutletSnapshot(),
     customer: {
       name: String(formData.get("customerName")).trim(),
       phone: "",
       email: customerEmail,
-      address: String(formData.get("customerAddress")).trim(),
+      address: getSelectedKopkenOutletSnapshot()?.name || String(formData.get("customerAddress")).trim(),
       pickupTime: String(formData.get("pickupTime") || "").trim(),
     },
     contactMethod,
@@ -2423,6 +2432,11 @@ function buildWhatsappMessage(formData, savedOrder) {
   const messageLines = [
     "Halo admin kopi.fachrindah, ada pesanan *JASDOR* baru! 🚀", "", `*ID Order:* ${savedOrder.id}`, `*Brand:* ${brandName}`, `*Nama:* ${formData.get("customerName")}`, `*Lokasi Outlet:* ${formData.get("customerAddress")}`, "", "🛒 *DAFTAR PESANAN:*", "===================================", orderLinesText, "===================================", `*Total Harga Asli Semua: ${rupiah.format(subtotalAsli)}*`, `*TOTAL BAYAR: ${rupiah.format(finalTotalBayar)}*`, "_Catatan: Jika harga outlet berbeda, mohon konfirmasi selisihnya terlebih dahulu._", "", `*Bukti Transfer:* ${proofText}`
   ];
+  if (savedOrder.outlet) {
+    const index = messageLines.findIndex(line => line.startsWith("*Lokasi Outlet:*"));
+    messageLines[index] = "*Lokasi Outlet:* " + savedOrder.outlet.name;
+    messageLines.splice(index + 1, 0, "*Kode Outlet:* " + savedOrder.outlet.code, "*Alamat Outlet:* " + savedOrder.outlet.address);
+  }
   const customerContact = savedOrder.contactMethod === "email"
     ? `Email: ${savedOrder.customer.email}`
     : "Via chat WhatsApp";
