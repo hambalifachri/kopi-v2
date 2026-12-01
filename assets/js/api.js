@@ -536,6 +536,7 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
   const localItem = localMenuByName.get(normalizeMenuName(itemName)) || {};
   const overrideItem = KOPI_KENANGAN_API_MENU_OVERRIDES[normalizeApiText(itemName)] || {};
   const regularPlus7000Large = KOPKEN_REGULAR_PLUS_7000_LARGE.has(normalizeApiText(itemName));
+  const officialLargeSurcharge = firstNumber(localItem.officialLargeSurcharge);
   const apiGroup = normalizeApiMenuGroup(item._category_name || item.category || item.group_name);
   const finalGroup = apiGroup || localItem.group || "food";
   if (item.catalog_only === true) {
@@ -552,7 +553,9 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
       : outletRegular && !localItem.fixedRegularPrice
         ? getApiProductPrice({ name: itemName, price: outletRegular }, localItem)
         : localItem.price;
-    const configuredLargePrice = regularPlus7000Large && price && !noRegular ? price + 7000 : firstNumber(localItem.largePrice);
+    const configuredLargePrice = price && !noRegular && officialLargeSurcharge
+      ? price + officialLargeSurcharge
+      : regularPlus7000Large && price && !noRegular ? price + 7000 : firstNumber(localItem.largePrice);
     const noLarge = localItem.noLarge === true || item.noLarge === true || !configuredLargePrice;
     if (noRegular && noLarge) return null;
     const largePrice = noLarge ? undefined : configuredLargePrice;
@@ -568,7 +571,7 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
       isNew: localItem.isNew === true || finalGroup === "baru", syncPending: false,
       noRegular, noLarge, price, largePrice,
       outletSellingPrice: Boolean(!noRegular && (outletRegular || localItem.fixedRegularPrice)),
-      outletLargeSellingPrice: Boolean(regularPlus7000Large && !noLarge),
+      outletLargeSellingPrice: Boolean((regularPlus7000Large || officialLargeSurcharge) && !noLarge),
       oldPrice: regularBase || localItem.oldPrice,
       oldLargePrice: outletLarge || (outletRegular ? (localSizeDelta ? outletRegular + localSizeDelta : undefined) : localItem.oldLargePrice),
       hasOutletOfficialPrice: Boolean(outletRegular),
@@ -588,7 +591,9 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
   const fallbackLargePrice = isNewKopkenDrink
     ? regularPrice + 7000
     : undefined;
-  const largePrice = regularPlus7000Large && !localItem.noLarge && item.noLarge !== true
+  const largePrice = officialLargeSurcharge && !localItem.noLarge && item.noLarge !== true
+    ? regularPrice + officialLargeSurcharge
+    : regularPlus7000Large && !localItem.noLarge && item.noLarge !== true
     ? regularPrice + 7000
     : apiLargePrice || fallbackLargePrice;
 
@@ -604,7 +609,7 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
     desc: item.description || localItem.desc,
     price: regularPrice,
     outletSellingPrice: Boolean(localItem.fixedRegularPrice || firstNumber(item.orig_price, item.origPrice, item.oldPrice, item.price)),
-    outletLargeSellingPrice: regularPlus7000Large && !localItem.noLarge && item.noLarge !== true,
+    outletLargeSellingPrice: Boolean(regularPlus7000Large || officialLargeSurcharge) && !localItem.noLarge && item.noLarge !== true,
     hasOutletOfficialPrice: Boolean(firstNumber(item.orig_price, item.origPrice, item.oldPrice, item.price, item.salePrice, item.sale_price)),
     hasOutletLargePrice: Boolean(explicitOutletLarge),
     oldPrice: getApiProductOldPrice(item, localItem),
