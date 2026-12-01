@@ -349,13 +349,14 @@ function getApiProductLargeOldPrice(item, localItem) {
     item.largeOrigPrice,
     item.large_old_price,
     item.largeOldPrice,
-    localItem.oldLargePrice,
   );
   if (explicitOfficialPrice) return explicitOfficialPrice;
 
   // Selling prices are not official outlet prices. When the API omits the
   // Large official price, preserve the catalog's size surcharge instead.
   const regularOfficialPrice = getApiProductOldPrice(item, localItem);
+  if (regularOfficialPrice && localItem.officialLargeSurcharge) return regularOfficialPrice + localItem.officialLargeSurcharge;
+  if (firstNumber(localItem.oldLargePrice)) return Number(localItem.oldLargePrice);
   const regularSellingPrice = firstNumber(localItem.price);
   const largeSellingPrice = firstNumber(localItem.largePrice);
   if (regularOfficialPrice && regularSellingPrice && largeSellingPrice >= regularSellingPrice) {

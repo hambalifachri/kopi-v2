@@ -1,12 +1,12 @@
-const CACHE_NAME = 'fachrindah-pwa-v64-outlet-identity';
+const CACHE_NAME = 'fachrindah-pwa-v65-kkm-large';
 const urlsToCache = [
   './',
   './index.html',
   './styles.css?v=20261113-outlet-status',
-  './menu-data.js?v=20261126-fore-cheesy',
+  './menu-data.js?v=20261201-kkm-large',
   './script.js?v=20261130-outlet-identity',
   './assets/js/payment-qris.js?v=20261106-1',
-  './assets/js/api.js?v=20261130-outlet-identity',
+  './assets/js/api.js?v=20261201-kkm-large',
   './assets/js/order-queue.js?v=20261029-queue-confirm',
   './assets/js/best-sellers.js?v=20261030-1',
   './assets/data/best-sellers.json?v=20261030',
