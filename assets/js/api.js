@@ -533,13 +533,7 @@ const KOPKEN_REGULAR_PLUS_7000_LARGE = new Set([
 
 function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
   const itemName = getApiProductName(item);
-  const baseLocalItem = localMenuByName.get(normalizeMenuName(itemName)) || {};
-  const outletName = normalizeApiText(String(window.kopiKenanganOutletState?.outletName || "").replace(/^kopi\s+kenangan\s*-\s*/i, ""));
-  // Confirmed in the official app for this outlet.
-  const lippoPuriKkm = outletName === "lippo-mall-puri" && normalizeApiText(itemName) === "kopi-kenangan-mantan";
-  const localItem = lippoPuriKkm
-    ? { ...baseLocalItem, officialLargeSurcharge: 7000, oldLargePrice: Number(baseLocalItem.oldPrice) + 7000 }
-    : baseLocalItem;
+  const localItem = localMenuByName.get(normalizeMenuName(itemName)) || {};
   const overrideItem = KOPI_KENANGAN_API_MENU_OVERRIDES[normalizeApiText(itemName)] || {};
   const regularPlus7000Large = KOPKEN_REGULAR_PLUS_7000_LARGE.has(normalizeApiText(itemName));
   const officialLargeSurcharge = firstNumber(localItem.officialLargeSurcharge);
@@ -559,7 +553,7 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
       : outletRegular && !localItem.fixedRegularPrice
         ? getApiProductPrice({ name: itemName, price: outletRegular }, localItem)
         : localItem.price;
-    const configuredLargePrice = price && !noRegular && officialLargeSurcharge
+    const configuredLargePrice = item.api_large_sizing && !noRegular ? undefined : price && !noRegular && officialLargeSurcharge
       ? price + officialLargeSurcharge
       : regularPlus7000Large && price && !noRegular ? price + 7000 : firstNumber(localItem.largePrice);
     const noLarge = localItem.noLarge === true || item.noLarge === true || !configuredLargePrice;
@@ -576,6 +570,9 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
       image: item.image || localItem.image, isSoldOut: item.is_sold_out === true,
       isNew: localItem.isNew === true || finalGroup === "baru", syncPending: false,
       noRegular, noLarge, price, largePrice,
+      apiLargeSizing: item.api_large_sizing === true,
+      apiSizeProductId: item.options_product_id || item.id,
+      largeSizeRestricted: localItem.noLarge === true || item.noLarge === true,
       outletSellingPrice: Boolean(!noRegular && (outletRegular || localItem.fixedRegularPrice)),
       outletLargeSellingPrice: Boolean((regularPlus7000Large || officialLargeSurcharge) && !noLarge),
       oldPrice: regularBase || localItem.oldPrice,
@@ -627,6 +624,26 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
     syncPending: item.sync_pending === true,
   };
 }
+
+window.ensureKopkenLargePrice = async function(item) {
+  if (!item.apiLargeSizing || item.noRegular || item.largeSizeRestricted || isFoodItem(item)) return;
+  const code = String(getKopiKenanganOutletState().outletCode || "");
+  if (!code) throw new Error("Pilih outlet dahulu");
+  const params = new URLSearchParams({ action: "size-options", outletCode: code, productId: String(item.apiSizeProductId) });
+  const response = await fetch(KOPKEN_CATALOG_API + "?" + params, {
+    headers: getBrandCatalogHeaders(), cache: "no-store", signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error("Harga ukuran belum bisa diperiksa. Coba buka menu ini lagi.");
+  const result = await response.json();
+  if (getKopiKenanganOutletState().outletCode !== code || result.outletCode !== code || String(result.productId) !== String(item.apiSizeProductId)) throw new Error("Pilihan outlet berubah. Pilih menu kembali.");
+  const delta = result.largeSurcharge;
+  if (result.largeAvailable && (typeof delta !== "number" || !Number.isFinite(delta) || delta < 0)) throw new Error("Selisih Large belum valid");
+  item.noLarge = !result.largeAvailable;
+  item.largePrice = result.largeAvailable ? item.price + delta : undefined;
+  item.oldLargePrice = result.largeAvailable ? item.oldPrice + delta : undefined;
+  item.hasOutletLargePrice = result.largeAvailable;
+  item.outletLargeSellingPrice = result.largeAvailable;
+};
 
 function mergeDuplicateMenuItems(items) {
   const uniqueMap = new Map();
@@ -1587,6 +1604,7 @@ window.validateKopkenCartAvailability = async function() {
   const validItems = [...products,...buildDynamicKopiKenanganBundles(products)];
   const missing = [];
   const incomplete = [];
+  const repriced = [];
   for (const [key,item] of cart) {
     const valid = validItems.some(product => String(product.id) === String(item.id)
       && normalizeMenuName(product.name) === normalizeMenuName(item.name)
@@ -1596,6 +1614,12 @@ window.validateKopkenCartAvailability = async function() {
     if (!valid) { missing.push(item.name); cart.delete(key); }
     else {
       const product = validItems.find(product => String(product.id) === String(item.id));
+      if (String(item.options?.size || "").toLowerCase() === "large") {
+        await window.ensureKopkenLargePrice(product);
+        if (product.noLarge) { incomplete.push(item.name); continue; }
+        const price = calculateItemPrice(product, item.options);
+        if (price !== item.price) { item.price = price; repriced.push(item.name); }
+      }
       if (getItemOptionGroups(product).filter(group => shouldShowOptionGroup(group, item.options || {})).some(group => !group.options.some(option => option.value === item.options?.[group.key] && !option.disabled))) incomplete.push(item.name);
     }
   }
@@ -1604,6 +1628,11 @@ window.validateKopkenCartAvailability = async function() {
   menuItems.push(...otherBrands,...validItems);
   setKopiKenanganOutletState({menuLoaded:true,menuLoading:false,source:latest.source,menuUpdatedAt:latest.updatedAt || "",outletCategory:latest.category || outlet.outletCategory});
   if (typeof renderMenu === "function") renderMenu();
+  if (repriced.length) {
+    saveCartToStorage();
+    renderCart();
+    throw new Error("Harga Large diperbarui mengikuti outlet. Periksa total keranjang lalu lanjutkan kembali.");
+  }
   if (incomplete.length) {
     throw new Error("Pilihan menu perlu diperbarui. Hapus lalu tambahkan kembali " + [...new Set(incomplete)].join(", ") + " agar ukuran, gula, es, dan pilihan lainnya terisi lengkap.");
   }

@@ -80,6 +80,19 @@ async function primary(params) {
   }
   const code = params.get("outletCode") || "";
   if (!/^[a-zA-Z0-9._-]{2,80}$/.test(code)) throw new Error("Kode outlet tidak valid");
+  if (action === "size-options") {
+    const productId = params.get("productId") || "";
+    if (!/^[a-zA-Z0-9._-]{1,100}$/.test(productId)) throw new Error("Kode produk tidak valid");
+    const detail = await klikKopi("product-options?" + new URLSearchParams({ outletRef: code, productId, priceTier: "regular" }));
+    if (String(detail.productId) !== productId) throw new Error("Rincian produk tidak cocok");
+    const size = detail.dimensions?.find(group => /^(size|cup-size)$/i.test(group.code));
+    if (!Array.isArray(size?.values)) throw new Error("Rincian ukuran belum tersedia");
+    const regular = size.values.find(option => /^(regular|reguler)$/i.test(option.value));
+    const large = size.values.find(option => /^large$/i.test(option.value));
+    const surcharge = large && regular ? Number(large.addonPrice) - Number(regular.addonPrice) : null;
+    if (large && (!Number.isFinite(surcharge) || surcharge < 0)) throw new Error("Harga ukuran belum valid");
+    return { outletCode: code, productId, source, largeAvailable: Boolean(large), largeSurcharge: surcharge };
+  }
   const data = await klikKopi("menu?" + new URLSearchParams({ outletRef: code, priceTier: "normal" }));
   if (!Array.isArray(data.menu) || data.storeCode && data.storeCode !== code) throw new Error("Menu outlet tidak valid");
   if (action === "status") {
@@ -100,6 +113,7 @@ async function primary(params) {
     groups.get(groupName).push({ id: product.productCode || product.code || product.id,
       name: product.name, image: product.img, brand: "Kopi Kenangan",
       catalog_only: true, is_sold_out: product.isSoldOut === true,
+      api_large_sizing: true, options_product_id: String(product.id),
       outlet_regular_price: Number(product.origPrice) || undefined });
     }
   }
@@ -113,9 +127,10 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method tidak didukung' });
   const params = new URL(req.url, 'https://local.invalid').searchParams;
-  if (!['outlets', 'live-menu', 'status'].includes(params.get('action'))) return res.status(400).json({ error: 'Action tidak valid' });
+  if (!['outlets', 'live-menu', 'status', 'size-options'].includes(params.get('action'))) return res.status(400).json({ error: 'Action tidak valid' });
   try { return res.status(200).json(await primary(params)); }
   catch {
+    if (params.get('action') === 'size-options') return res.status(503).json({ error: 'Harga ukuran belum bisa diperiksa. Coba lagi.' });
     try {
       const headers = { Accept: 'application/json' };
       for (const key of ['apikey', 'authorization']) if (typeof req.headers[key] === 'string') headers[key] = req.headers[key];

@@ -1820,6 +1820,7 @@ function openOrderModal() {
 }
 
 function closeOrderModal() {
+  productOptionRequestId++;
   orderModal.classList.remove("open");
   orderModal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("modal-open");
@@ -1891,7 +1892,10 @@ function syncIceOptions() {
   }
 }
 
-function selectItemForOptions(id) {
+let productOptionRequestId = 0;
+
+async function selectItemForOptions(id) {
+  let sizeCheckError = "";
   const item = menuItems.find((menuItem) => menuItem.id === id);
   if (!item) return;
   if (item.brand === "kopi-kenangan" && window.getKopkenPickupBlock?.()) return;
@@ -1903,6 +1907,24 @@ function selectItemForOptions(id) {
 
   if (!canAddBrandToCart(item)) return;
 
+  const requestId = ++productOptionRequestId;
+  if (item.apiLargeSizing && !isFoodItem(item) && !item.noRegular && !item.largeSizeRestricted) {
+    pendingItemId = "";
+    modalTitle.textContent = item.name;
+    selectedDrink.textContent = "Memeriksa harga ukuran...";
+    modalOptions.innerHTML = "";
+    addConfiguredItemButton.disabled = true;
+    openOrderModal();
+    setModalStage("customize");
+    try { await window.ensureKopkenLargePrice(item); }
+    catch (error) {
+      if (requestId !== productOptionRequestId) return;
+      item.noLarge = true;
+      item.largePrice = undefined;
+      sizeCheckError = "Harga Large belum tersedia. Regular dapat dipilih; buka ulang menu untuk mencoba pengecekan lagi.";
+    }
+    if (requestId !== productOptionRequestId) return;
+  }
   pendingItemId = id;
   configuredQuantity = 1;
   resetSelectedOptions(item);
@@ -1924,6 +1946,12 @@ function selectItemForOptions(id) {
   `;
 
   renderDynamicOptions(item);
+  if (sizeCheckError) {
+    const notice = document.createElement("p");
+    notice.setAttribute("role", "status");
+    notice.textContent = sizeCheckError;
+    selectedDrink.appendChild(notice);
+  }
   updateModalLivePrice(item);
   openOrderModal();
   setModalStage("customize");
