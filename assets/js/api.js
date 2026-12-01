@@ -533,7 +533,13 @@ const KOPKEN_REGULAR_PLUS_7000_LARGE = new Set([
 
 function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
   const itemName = getApiProductName(item);
-  const localItem = localMenuByName.get(normalizeMenuName(itemName)) || {};
+  const baseLocalItem = localMenuByName.get(normalizeMenuName(itemName)) || {};
+  const outletName = normalizeApiText(String(window.kopiKenanganOutletState?.outletName || "").replace(/^kopi\s+kenangan\s*-\s*/i, ""));
+  // Confirmed in the official app for this outlet.
+  const lippoPuriKkm = outletName === "lippo-mall-puri" && normalizeApiText(itemName) === "kopi-kenangan-mantan";
+  const localItem = lippoPuriKkm
+    ? { ...baseLocalItem, officialLargeSurcharge: 7000, oldLargePrice: Number(baseLocalItem.oldPrice) + 7000 }
+    : baseLocalItem;
   const overrideItem = KOPI_KENANGAN_API_MENU_OVERRIDES[normalizeApiText(itemName)] || {};
   const regularPlus7000Large = KOPKEN_REGULAR_PLUS_7000_LARGE.has(normalizeApiText(itemName));
   const officialLargeSurcharge = firstNumber(localItem.officialLargeSurcharge);
