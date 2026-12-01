@@ -1252,7 +1252,7 @@ window.searchLiveBrandOutlets = async function(brandId, keyword) {
   if (!["tomoro", "fore"].includes(brandId) || keyword.trim().length < 3) return;
   setLiveBrandHint("Mencari outlet...");
   try {
-    const url = `${brandId === "tomoro" ? "/api/tomoro" : BRAND_CATALOG_API}?action=${brandId}-outlets&keyword=${encodeURIComponent(keyword.trim())}`;
+    const url = `${brandId === "tomoro" ? "/api/tomoro" : "/api/fore"}?action=${brandId}-outlets&keyword=${encodeURIComponent(keyword.trim())}`;
     const response = await fetch(url, { headers: getBrandCatalogHeaders() });
     const data = await response.json();
     if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
@@ -1501,7 +1501,7 @@ async function loadLiveBrandMenu(brandId, outletCode) {
   try {
     const params = new URLSearchParams({ action: `${brandId}-menu`, outletCode });
     if (brandId === "tomoro") params.set("outletName", window.brandOutletStates.tomoro.outletName || "");
-    const url = `${brandId === "tomoro" ? "/api/tomoro" : BRAND_CATALOG_API}?${params}`;
+    const url = `${brandId === "tomoro" ? "/api/tomoro" : "/api/fore"}?${params}`;
     const response = await fetch(url, { headers: getBrandCatalogHeaders(), signal: AbortSignal.timeout(12000) });
     const data = await response.json();
     if (brandId === "tomoro" && window.brandOutletStates.tomoro.outletCode !== outletCode) return;
@@ -1511,9 +1511,9 @@ async function loadLiveBrandMenu(brandId, outletCode) {
       ? "Katalog Tomoro belum punya minuman Small yang cocok dengan promo dan daftar harga."
       : "Tidak ada menu yang cocok di outlet ini");
     replaceLiveBrandMenu(brandId, items);
-    setLiveBrandOutletState(brandId, { menuLoading: false, menuLoaded: true, source: data.source === "tomoro-cache" ? "tomoro-cache" : "live" });
+    setLiveBrandOutletState(brandId, { menuLoading: false, menuLoaded: true, source: ["tomoro-cache", "fore-cache"].includes(data.source) ? data.source : "live" });
     if (typeof activeBrandId === "undefined" || activeBrandId === brandId) {
-      setLiveBrandHint(data.sharedCatalog
+      setLiveBrandHint(data.source === "fore-cache" ? `${items.length} menu dari katalog cadangan Fore. Stok perlu dikonfirmasi di outlet.` : data.sharedCatalog
         ? `${items.length} menu dari katalog umum Tomoro. Stok perlu dikonfirmasi di outlet.`
         : `${items.length} menu tersedia sesuai outlet terpilih.`);
     }
