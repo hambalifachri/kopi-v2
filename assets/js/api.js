@@ -549,11 +549,11 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
 
     const regularBase = outletRegular || (noRegular ? outletLarge : undefined);
     const price = noRegular
-      ? firstNumber(localItem.largePrice, localItem.price, outletLarge)
+      ? regularBase ? getApiProductPrice({ price: regularBase }, localItem) : firstNumber(localItem.largePrice, localItem.price)
       : outletRegular && !localItem.fixedRegularPrice
         ? getApiProductPrice({ name: itemName, price: outletRegular }, localItem)
         : localItem.price;
-    const configuredLargePrice = item.api_large_sizing && !noRegular ? undefined : price && !noRegular && officialLargeSurcharge
+    const configuredLargePrice = noRegular ? price : item.api_large_sizing ? undefined : price && officialLargeSurcharge
       ? price + officialLargeSurcharge
       : regularPlus7000Large && price && !noRegular ? price + 7000 : firstNumber(localItem.largePrice);
     const noLarge = localItem.noLarge === true || item.noLarge === true || !configuredLargePrice;
@@ -574,9 +574,9 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
       apiSizeProductId: item.options_product_id || item.id,
       largeSizeRestricted: localItem.noLarge === true || item.noLarge === true,
       outletSellingPrice: Boolean(!noRegular && (outletRegular || localItem.fixedRegularPrice)),
-      outletLargeSellingPrice: Boolean((regularPlus7000Large || officialLargeSurcharge) && !noLarge),
+      outletLargeSellingPrice: Boolean((noRegular || regularPlus7000Large || officialLargeSurcharge) && !noLarge),
       oldPrice: regularBase || localItem.oldPrice,
-      oldLargePrice: outletLarge || (outletRegular ? (localSizeDelta ? outletRegular + localSizeDelta : undefined) : localItem.oldLargePrice),
+      oldLargePrice: noRegular ? regularBase || localItem.oldLargePrice || localItem.oldPrice : outletLarge || (outletRegular ? (localSizeDelta ? outletRegular + localSizeDelta : undefined) : localItem.oldLargePrice),
       hasOutletOfficialPrice: Boolean(outletRegular),
       hasOutletLargePrice: Boolean(outletLarge),
     };
