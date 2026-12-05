@@ -1701,6 +1701,8 @@ function buildStoredOrderBatches(entries) {
       number: index + 1,
       officialTotal: bucket.reduce((sum, item) => sum + getOfficialItemPrice(item), 0),
       voucherEligibleTotal: bucket.reduce((sum, item) => sum + item.batchPrice, 0),
+      voucherKind: bucket.reduce((sum, item) => sum + item.batchPrice, 0) >= 70000 ? "minimum_70000"
+        : bucket.reduce((sum, item) => sum + item.batchPrice, 0) >= 50000 ? "minimum_50000" : "no_minimum",
       sellingTotal: bucket.reduce((sum, item) => sum + item.price, 0),
       items: sortOrderItemsByCatalog(groupedItems, "kopi-kenangan"),
     };
@@ -1968,10 +1970,10 @@ function renderKopkenBatchGuidance(guidance) {
     const qty = batch.items.reduce((sum, item) => sum + item.qty, 0);
     const total = batch.voucherEligibleTotal;
     const short = kopkenMinimumEnabled && total < kopkenMinimumOfficialTotal;
-    const over = kopkenMinimumEnabled && total > 65000;
+    const over = kopkenMinimumEnabled && total > 78000;
     const note = short
       ? `Bagian ${batch.number} kurang ${rupiah.format(kopkenMinimumOfficialTotal - total)}. Tambah menu sesuai harga asli outlet.`
-      : over ? `Bagian ${batch.number} lebih dari Rp65.000. Kurangi atau ganti menu.` : "Sudah memenuhi syarat";
+      : over ? `Bagian ${batch.number} lebih dari Rp78.000. Kurangi atau ganti menu.` : "Sudah memenuhi syarat";
     return `<div style="padding:10px 0;border-top:1px solid #eaded5">
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:14px"><strong>Bagian ${batch.number} · ${qty} barang</strong><strong>${rupiah.format(total)}</strong></div>
       <p style="margin:5px 0 0;font-size:14px;font-weight:700;line-height:1.5;color:${short || over ? '#a32921' : '#416449'}">${escapeHtml(note)}</p>
@@ -1979,7 +1981,7 @@ function renderKopkenBatchGuidance(guidance) {
   }).join("");
   return `<section class="cart-batch-guidance" role="status" style="margin:18px 0;padding:14px 16px;background:#faf5f0;border:1px solid #eaded5;border-radius:12px">
     <strong style="display:block;font-size:16px">${guidance.error ? "Belum bisa bayar" : "Pembagian pesanan"}</strong>
-    <p style="margin:4px 0 10px;font-size:13px;line-height:1.5;color:#78665b">${kopkenMinimumEnabled ? `Tiap bagian harus ${rupiah.format(kopkenMinimumOfficialTotal)}–Rp65.000. ` : ""}Hitung dari harga asli outlet, sebelum diskon dan tanpa topping/addon.</p>
+    <p style="margin:4px 0 10px;font-size:13px;line-height:1.5;color:#78665b">${kopkenMinimumEnabled ? `Tiap bagian harus ${rupiah.format(kopkenMinimumOfficialTotal)}–Rp78.000. ` : ""}Hitung dari harga asli outlet, sebelum diskon dan tanpa topping/addon.</p>
     ${kopkenMax3ItemsEnabled ? '<p style="margin:0 0 10px;font-size:13px">Maksimal 3 barang per bagian. Kalau belum mencapai minimum, boleh tambah barang.</p>' : ''}
     ${rows}
   </section>`;
@@ -1997,10 +1999,10 @@ function getKopkenBatchGuidance() {
     const batches = buildStoredOrderBatches([...cart.values()]);
     const minimum = kopkenMinimumOfficialTotal;
     const summaries = batches.map(batch => `Bagian ${batch.number}: ${batch.items.reduce((sum, item) => sum + item.qty, 0)} barang — ${rupiah.format(batch.voucherEligibleTotal)}`);
-    const invalid = kopkenMinimumEnabled ? batches.filter(batch => batch.voucherEligibleTotal < minimum || batch.voucherEligibleTotal > 65000) : [];
+    const invalid = kopkenMinimumEnabled ? batches.filter(batch => batch.voucherEligibleTotal < minimum || batch.voucherEligibleTotal > 78000) : [];
     const details = invalid.map(batch => batch.voucherEligibleTotal < minimum
       ? `Bagian ${batch.number} masih ${rupiah.format(batch.voucherEligibleTotal)}: tambah barang senilai minimal ${rupiah.format(minimum - batch.voucherEligibleTotal)} berdasarkan harga outlet, atau kurangi barang bagian tersebut.`
-      : `Bagian ${batch.number} melebihi Rp65.000. Ganti pilihan menu agar dapat dibagi ke rentang minimum sampai Rp65.000.`);
+      : `Bagian ${batch.number} melebihi Rp78.000. Ganti pilihan menu agar dapat dibagi ke rentang minimum sampai Rp78.000.`);
     const error = details.length ? "Pesanan Kopi Kenangan belum bisa dilanjutkan. " + details.join(" ") + " Sistem akan menyusun ulang otomatis; penambahan tetap harus cocok dengan batas tiap bagian." : "";
     return { text: "Pilih menu seperti biasa; pesanan dibagi otomatis. Harga dasar berikut tidak termasuk topping/addon. " + summaries.join("; ") + (error ? " " + error : ""), error, batches };
   } catch (error) {
@@ -2110,7 +2112,7 @@ function formatProofForWA(savedOrder) {
 
 const KOPKEN_BATCH_MIN_TOTAL = 50000;
 const KOPKEN_BATCH_PREFERRED_MAX_TOTAL = 65000;
-const KOPKEN_BATCH_MAX_TOTAL = 71000;
+const KOPKEN_BATCH_MAX_TOTAL = 78000;
 const KOPKEN_BATCH_TARGET_MAXIMUMS = [60000, 61000, 62000, 63000, 64000, 65000];
 
 function findValidKopkenBatchPartition(items, batchCount, maximumTotal, preferredCount = 0, searchBudget = { remaining: 50000 }) {
@@ -2347,58 +2349,72 @@ function buildRuleBasedKopkenBatches(items) {
 }
 
 function buildKopkenOrderBatches(items) {
-  if (items.some((item) => !Number.isFinite(item.batchPrice) || item.batchPrice <= 0 || item.batchPrice > KOPKEN_BATCH_MAX_TOTAL)) {
-    throw new Error("Harga asli satu item harus lebih dari Rp0 dan maksimal Rp71.000. Sesuaikan pilihan menu sebelum mengirim pesanan.");
+  if (items.some(item => !Number.isFinite(item.batchPrice) || item.batchPrice <= 0 || item.batchPrice > 78000)) {
+    throw new Error("Harga asli satu item harus lebih dari Rp0 dan maksimal Rp78.000. Sesuaikan menu sebelum mengirim pesanan.");
   }
-  if (kopkenMinimumEnabled || kopkenMax3ItemsEnabled) return buildRuleBasedKopkenBatches(items);
-  // Dasar batch sudah mengecualikan topping/addon. Rp65.000 masih masuk voucher minimum Rp50.000.
-  const preferredMaximum = KOPKEN_BATCH_PREFERRED_MAX_TOTAL;
-  const total = items.reduce((sum, item) => sum + item.batchPrice, 0);
-  if (total <= KOPKEN_BATCH_MAX_TOTAL) return items.length ? [[...items]] : [];
-  if (items.length <= 40) {
-    const searchBudget = { remaining: 50000 };
-    const maximumCount = Math.floor(total / KOPKEN_BATCH_MIN_TOTAL);
-    const minimumCount = Math.ceil(total / preferredMaximum);
-    for (let count = maximumCount; count >= minimumCount; count -= 1) {
-      for (let preferredCount = count; preferredCount >= 0; preferredCount--) {
-      for (const maximum of KOPKEN_BATCH_TARGET_MAXIMUMS) {
-        if (total > count * maximum) continue;
-        const partition = findValidKopkenBatchPartition(items, count, maximum, preferredCount, searchBudget);
-        if (partition) return partition;
+  if (!items.length) return [];
+  const minimum = kopkenMinimumEnabled ? Math.max(50000, kopkenMinimumOfficialTotal) : 0;
+  const sorted = [...items].sort((a,b) => b.batchPrice-a.batchPrice);
+  const total = sorted.reduce((sum,item) => sum+item.batchPrice,0);
+  const canAppend = (bucket,sum,item,low,high) => sum+item.batchPrice <= high
+    && (!kopkenMax3ItemsEnabled || bucket.length<3 || sum<Math.max(50000,low));
+  // Search plans in voucher priority order: most 70k batches, then most 50k
+  // batches, then fewest under-50k batches. Identical bins are symmetric.
+  let budget = 60000;
+  for (let count70=Math.min(items.length,Math.floor(total/70000));count70>=0 && budget>0;count70--) {
+    for (let count50=minimum>69999?0:Math.min(items.length-count70,Math.floor((total-count70*70000)/50000));count50>=0 && budget>0;count50--) {
+      const leastSmall=Math.max(0,Math.ceil((total-count70*78000-count50*69999)/49999));
+      const mostSmall=minimum?0:items.length-count70-count50;
+      for(let small=leastSmall;small<=mostSmall && budget>0;small++) {
+        const limits=[...Array.from({length:count70},()=>[Math.max(70000,minimum),78000]),
+          ...Array.from({length:count50},()=>[Math.max(50000,minimum),69999]),
+          ...Array.from({length:small},()=>[1,49999])];
+        if(!limits.length || limits.some(([lo,hi])=>lo>hi)
+          || limits.reduce((s,x)=>s+x[0],0)>total) continue;
+        const buckets=limits.map(()=>[]),sums=limits.map(()=>0),failed=new Set();
+        function assign(index) {
+          if(--budget<0)return false;
+          if(index===sorted.length)return sums.every((sum,i)=>sum>=limits[i][0]);
+          const remaining=sorted.slice(index).reduce((s,item)=>s+item.batchPrice,0);
+          if(remaining<sums.reduce((s,sum,i)=>s+Math.max(0,limits[i][0]-sum),0))return false;
+          const state=index+'|'+sums.map((sum,i)=>`${limits[i]},${sum},${buckets[i].length}`).sort().join('|');
+          if(failed.has(state))return false;
+          const seen=new Set();
+          for(let i=0;i<buckets.length;i++) {
+            const signature=`${limits[i]},${sums[i]},${buckets[i].length}`;
+            if(seen.has(signature)||!canAppend(buckets[i],sums[i],sorted[index],...limits[i]))continue;
+            seen.add(signature);buckets[i].push(sorted[index]);sums[i]+=sorted[index].batchPrice;
+            if(assign(index+1))return true;
+            sums[i]-=sorted[index].batchPrice;buckets[i].pop();
+          }
+          failed.add(state);return false;
+        }
+        if(assign(0))return buckets;
       }
-      }
     }
   }
-  let remaining = [...items];
-  const batches = [];
-
-  while (remaining.length) {
-    if (remaining.reduce((sum, item) => sum + item.batchPrice, 0) <= KOPKEN_BATCH_MAX_TOTAL) {
-      batches.push(remaining);
-      break;
+  // Bounded subset sums keep large carts responsive after the search budget.
+  let remaining=[...sorted];const result=[];
+  while(remaining.length) {
+    let chosen=null;
+    for(const [low,high] of [[70000,78000],[Math.max(50000,minimum),69999],[1,49999]]) {
+      if(low>high)continue;
+      const sums=new Map([[0,[]]]);
+      remaining.forEach((item,index)=>{
+        for(const [sum,indices] of [...sums]) {
+          if(!canAppend(indices,sum,item,low,high))continue;
+          const next=sum+item.batchPrice,old=sums.get(next);
+          if(!old||old.length>indices.length+1)sums.set(next,[...indices,index]);
+        }
+      });
+      const sum=[...sums.keys()].filter(s=>s>=low).sort((a,b)=>low>=50000?a-b:b-a)[0];
+      if(sum!==undefined){chosen=new Set(sums.get(sum));break;}
     }
-    const preferred = KOPKEN_BATCH_TARGET_MAXIMUMS.reduce((found, maximum) => found || findBestKopkenBatch(remaining, maximum), null)
-      || findBestKopkenBatch(remaining, KOPKEN_BATCH_MAX_TOTAL);
-
-    if (preferred) {
-      const selected = new Set(preferred.indexes);
-      batches.push(remaining.filter((_, index) => selected.has(index)));
-      remaining = remaining.filter((_, index) => !selected.has(index));
-      continue;
-    }
-
-    const remainingTotal = remaining.reduce((sum, item) => sum + item.batchPrice, 0);
-    if (remainingTotal <= KOPKEN_BATCH_MAX_TOTAL) {
-      batches.push(remaining);
-      break;
-    }
-
-    const [largestItem] = [...remaining].sort((a, b) => b.batchPrice - a.batchPrice);
-    batches.push([largestItem]);
-    remaining.splice(remaining.indexOf(largestItem), 1);
+    if(!chosen)chosen=new Set([0]);
+    result.push(remaining.filter((_,i)=>chosen.has(i)));
+    remaining=remaining.filter((_,i)=>!chosen.has(i));
   }
-
-  return batches;
+  return result;
 }
 
 function buildWhatsappMessage(formData, savedOrder) {
