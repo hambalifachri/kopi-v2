@@ -1982,7 +1982,7 @@ function renderKopkenBatchGuidance(guidance) {
   return `<section class="cart-batch-guidance" role="status" style="margin:18px 0;padding:14px 16px;background:#faf5f0;border:1px solid #eaded5;border-radius:12px">
     <strong style="display:block;font-size:16px">${guidance.error ? "Belum bisa bayar" : "Pembagian pesanan"}</strong>
     <p style="margin:4px 0 10px;font-size:13px;line-height:1.5;color:#78665b">${kopkenMinimumEnabled ? `Tiap bagian harus ${rupiah.format(kopkenMinimumOfficialTotal)}–Rp78.000. ` : ""}Hitung dari harga asli outlet, sebelum diskon dan tanpa topping/addon.</p>
-    ${kopkenMax3ItemsEnabled ? '<p style="margin:0 0 10px;font-size:13px">Maksimal 3 barang per bagian. Kalau belum mencapai minimum, boleh tambah barang.</p>' : ''}
+    ${kopkenMax3ItemsEnabled ? '<p style="margin:0 0 10px;font-size:13px">Pesanan yang muat satu bagian tetap digabung. Untuk beberapa bagian: maksimal 3 barang per bagian; boleh lebih untuk mencapai minimum.</p>' : ''}
     ${rows}
   </section>`;
 }
@@ -2356,6 +2356,9 @@ function buildKopkenOrderBatches(items) {
   const minimum = kopkenMinimumEnabled ? Math.max(50000, kopkenMinimumOfficialTotal) : 0;
   const sorted = [...items].sort((a,b) => b.batchPrice-a.batchPrice);
   const total = sorted.reduce((sum,item) => sum+item.batchPrice,0);
+  // A whole order fitting one voucher stays together, including four or more
+  // items. Minimum-purchase validation still runs before checkout.
+  if(total<=78000)return [[...items]];
   const canAppend = (bucket,sum,item,low,high) => sum+item.batchPrice <= high
     && (!kopkenMax3ItemsEnabled || bucket.length<3 || sum<Math.max(minimum,low>=70000?70000:50000));
   // Prefer most 70k batches, then most 50k batches, then most 50k-60k
