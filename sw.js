@@ -1,10 +1,10 @@
-const CACHE_NAME = 'fachrindah-pwa-v71-voucher70';
+const CACHE_NAME = 'fachrindah-pwa-v72-voucher70-prefer60';
 const urlsToCache = [
   './',
   './index.html',
   './styles.css?v=20261113-outlet-status',
   './menu-data.js?v=20261201-kkm-large-8k',
-  './script.js?v=20261205-voucher70',
+  './script.js?v=20261205-voucher70-prefer60',
   './assets/js/payment-qris.js?v=20261106-1',
   './assets/js/api.js?v=20261203-large-only-price',
   './assets/js/order-queue.js?v=20261029-queue-confirm',

@@ -2357,39 +2357,58 @@ function buildKopkenOrderBatches(items) {
   const sorted = [...items].sort((a,b) => b.batchPrice-a.batchPrice);
   const total = sorted.reduce((sum,item) => sum+item.batchPrice,0);
   const canAppend = (bucket,sum,item,low,high) => sum+item.batchPrice <= high
-    && (!kopkenMax3ItemsEnabled || bucket.length<3 || sum<Math.max(50000,low));
-  // Search plans in voucher priority order: most 70k batches, then most 50k
-  // batches, then fewest under-50k batches. Identical bins are symmetric.
+    && (!kopkenMax3ItemsEnabled || bucket.length<3 || sum<Math.max(minimum,low>=70000?70000:50000));
+  // Prefer most 70k batches, then most 50k batches, then most 50k-60k
+  // batches. Equivalent plans use the least excess above voucher minimums.
   let budget = 60000;
   for (let count70=Math.min(items.length,Math.floor(total/70000));count70>=0 && budget>0;count70--) {
     for (let count50=minimum>69999?0:Math.min(items.length-count70,Math.floor((total-count70*70000)/50000));count50>=0 && budget>0;count50--) {
-      const leastSmall=Math.max(0,Math.ceil((total-count70*78000-count50*69999)/49999));
+      for(let preferred50=count50;preferred50>=0 && budget>0;preferred50--) {
+      const capacity50=preferred50*60000+(count50-preferred50)*69999;
+      const leastSmall=Math.max(0,Math.ceil((total-count70*78000-capacity50)/49999));
       const mostSmall=minimum?0:items.length-count70-count50;
       for(let small=leastSmall;small<=mostSmall && budget>0;small++) {
         const limits=[...Array.from({length:count70},()=>[Math.max(70000,minimum),78000]),
-          ...Array.from({length:count50},()=>[Math.max(50000,minimum),69999]),
+          ...Array.from({length:count50},(_,i)=>[Math.max(50000,minimum),i<preferred50?60000:69999]),
           ...Array.from({length:small},()=>[1,49999])];
         if(!limits.length || limits.some(([lo,hi])=>lo>hi)
           || limits.reduce((s,x)=>s+x[0],0)>total) continue;
-        const buckets=limits.map(()=>[]),sums=limits.map(()=>0),failed=new Set();
+        const buckets=limits.map(()=>[]),sums=limits.map(()=>0),visited=new Set();
+        let best=null,bestScore=null;
         function assign(index) {
           if(--budget<0)return false;
-          if(index===sorted.length)return sums.every((sum,i)=>sum>=limits[i][0]);
+          if(index===sorted.length) {
+            if(!sums.every((sum,i)=>sum>=limits[i][0]))return false;
+            const score=[sums.slice(0,count70).reduce((a,b)=>a+b,0),
+              sums.slice(count70,count70+count50).reduce((a,b)=>a+b,0)];
+            if(!bestScore || score[0]<bestScore[0] || score[0]===bestScore[0] && score[1]<bestScore[1]) {
+              bestScore=score;best=buckets.map(bucket=>[...bucket]);
+            }
+            return true;
+          }
           const remaining=sorted.slice(index).reduce((s,item)=>s+item.batchPrice,0);
           if(remaining<sums.reduce((s,sum,i)=>s+Math.max(0,limits[i][0]-sum),0))return false;
+          if(bestScore) {
+            const lower70=sums.slice(0,count70).reduce((s,sum,i)=>s+Math.max(sum,limits[i][0]),0);
+            const lower50=sums.slice(count70,count70+count50).reduce((s,sum,i)=>s+Math.max(sum,limits[count70+i][0]),0);
+            if(lower70>bestScore[0] || lower70===bestScore[0] && lower50>=bestScore[1])return false;
+          }
           const state=index+'|'+sums.map((sum,i)=>`${limits[i]},${sum},${buckets[i].length}`).sort().join('|');
-          if(failed.has(state))return false;
+          if(visited.has(state))return false;
+          visited.add(state);
           const seen=new Set();
-          for(let i=0;i<buckets.length;i++) {
+          for(let i=0;i<buckets.length && budget>0;i++) {
             const signature=`${limits[i]},${sums[i]},${buckets[i].length}`;
             if(seen.has(signature)||!canAppend(buckets[i],sums[i],sorted[index],...limits[i]))continue;
             seen.add(signature);buckets[i].push(sorted[index]);sums[i]+=sorted[index].batchPrice;
-            if(assign(index+1))return true;
+            assign(index+1);
             sums[i]-=sorted[index].batchPrice;buckets[i].pop();
           }
-          failed.add(state);return false;
+          return false;
         }
-        if(assign(0))return buckets;
+        assign(0);
+        if(best)return best;
+      }
       }
     }
   }
@@ -2397,7 +2416,7 @@ function buildKopkenOrderBatches(items) {
   let remaining=[...sorted];const result=[];
   while(remaining.length) {
     let chosen=null;
-    for(const [low,high] of [[70000,78000],[Math.max(50000,minimum),69999],[1,49999]]) {
+    for(const [low,high] of [[70000,78000],[Math.max(50000,minimum),60000],[Math.max(60001,minimum),69999],[1,49999]]) {
       if(low>high)continue;
       const sums=new Map([[0,[]]]);
       remaining.forEach((item,index)=>{
