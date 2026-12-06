@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import handler, { readLargeSizing } from '../api/kopken.js';
 
 let detail;
+let savedCatalog;
 globalThis.fetch = async url => {
   if (String(url).endsWith('/session')) return { ok:true, headers:{getSetCookie:()=>['session=test; Path=/']} };
+  if (String(url).includes('/functions/v1/kopken-catalog')) return { ok: Boolean(savedCatalog), json: async () => savedCatalog };
   assert(String(url).includes('/product-options?'));
   return {ok:true,json:async()=>detail};
 };
@@ -38,4 +40,16 @@ const numericDetail = {
 assert.deepEqual(readLargeSizing(numericDetail, numericDetail.storeCode), { largeAvailable: true, largeSurcharge: 8000 });
 assert.throws(() => readLargeSizing(numericDetail, 'OTHER.OUTLET'), /outlet berbeda/);
 assert.throws(() => readLargeSizing({ ...numericDetail, combinations: numericDetail.combinations.slice(0, 3) }, numericDetail.storeCode), /kombinasi/);
-console.log('8 size API regression cases passed');
+detail = { ...numericDetail, productId: '7833007000', storeCode: 'OTHER.OUTLET' };
+savedCatalog = { outletCode: numericDetail.storeCode, payload: { official_size_options: {
+  '7833007000': { ...numericDetail, productId: '7833007000' }
+} } };
+const fallbackResult = { setHeader(){}, status(n){this.code=n;return this;}, json(data){this.data=data;return this;} };
+await handler({ method:'GET', url:'/api/kopken?action=size-options&outletCode=KK.BDL.RKSDRMN&productId=7833007000', headers:{} }, fallbackResult);
+assert.equal(fallbackResult.code, 200);
+assert.equal(fallbackResult.data.source, 'vsphone-official-capture');
+assert.equal(fallbackResult.data.largeSurcharge, 8000);
+savedCatalog.payload.official_size_options['7833007000'].storeCode = 'OTHER.OUTLET';
+await handler({ method:'GET', url:'/api/kopken?action=size-options&outletCode=KK.BDL.RKSDRMN&productId=7833007000', headers:{} }, fallbackResult);
+assert.equal(fallbackResult.code, 503);
+console.log('10 size API regression cases passed');

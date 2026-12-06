@@ -158,7 +158,23 @@ export default async function handler(req, res) {
   if (!['outlets', 'live-menu', 'status', 'size-options'].includes(params.get('action'))) return res.status(400).json({ error: 'Action tidak valid' });
   try { return res.status(200).json(await primary(params)); }
   catch {
-    if (params.get('action') === 'size-options') return res.status(503).json({ error: 'Harga ukuran belum bisa diperiksa. Coba lagi.' });
+    if (params.get('action') === 'size-options') {
+      try {
+        const code = params.get('outletCode') || '';
+        const productId = params.get('productId') || '';
+        if (!/^[a-zA-Z0-9._-]{2,80}$/.test(code) || !/^[a-zA-Z0-9._-]{1,100}$/.test(productId)) throw new Error('Kode tidak valid');
+        const headers = { Accept: 'application/json' };
+        for (const key of ['apikey', 'authorization']) if (typeof req.headers?.[key] === 'string') headers[key] = req.headers[key];
+        const response = await fetch(`${FALLBACK}?${new URLSearchParams({ action: 'menu', outletCode: code })}`, { headers, signal: AbortSignal.timeout(10000) });
+        if (!response.ok) throw new Error('Ukuran tersimpan belum tersedia');
+        const catalog = await response.json();
+        const detail = catalog.payload?.official_size_options?.[productId];
+        if (catalog.outletCode !== code || detail?.storeCode !== code || String(detail?.productId) !== productId) throw new Error('Ukuran tersimpan tidak cocok');
+        return res.status(200).json({ outletCode: code, productId, source: 'vsphone-official-capture', capturedAt: detail.capturedAt, ...readLargeSizing(detail, code) });
+      } catch {
+        return res.status(503).json({ error: 'Harga ukuran belum bisa diperiksa. Coba lagi.' });
+      }
+    }
     try {
       const headers = { Accept: 'application/json' };
       for (const key of ['apikey', 'authorization']) if (typeof req.headers[key] === 'string') headers[key] = req.headers[key];
