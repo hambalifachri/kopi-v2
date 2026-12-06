@@ -68,6 +68,40 @@ function klikOutlet(outlet) {
     openStatus: "" };
 }
 
+export function readLargeSizing(detail, code) {
+  if (detail.storeCode && detail.storeCode !== code) throw new Error("Rincian ukuran berasal dari outlet berbeda");
+  const size = detail.dimensions?.find(group => /^(size|cup-size)$/i.test(String(group.text || group.code).trim()));
+  if (!Array.isArray(size?.values)) throw new Error("Rincian ukuran belum tersedia");
+  const label = option => String(option.text || option.value || "").trim();
+  const regular = size.values.find(option => /^(regular|reguler)$/i.test(label(option)));
+  const large = size.values.find(option => /^large$/i.test(label(option)));
+  if (!large) return { largeAvailable: false, largeSurcharge: null };
+  if (!regular) throw new Error("Harga pembanding Regular belum tersedia");
+  let surcharge;
+  if (Array.isArray(detail.combinations) && detail.combinations.length) {
+    const regularRows = detail.combinations.filter(row =>
+      String(row.selectionKey).split(":").includes(`${size.code}-${regular.value}`));
+    // Pair identical temperature, beans, milk and sugar, changing only size.
+    const pair = regularRows.map(row => {
+      const key = String(row.selectionKey).split(":").map(part =>
+        part === `${size.code}-${regular.value}` ? `${size.code}-${large.value}` : part).join(":");
+      const match = detail.combinations.find(candidate => candidate.selectionKey === key);
+      return match ? { regular: row, large: match } : null;
+    }).find(pair => pair && String(pair.regular.selectionKey).split(":").filter(Boolean).every(part => {
+      const separator = part.indexOf("-");
+      const group = part.slice(0, separator);
+      return group === String(size.code) || detail.defaults?.[group] == null || String(detail.defaults[group]) === part.slice(separator + 1);
+    }));
+    if (!pair || pair.regular.origPrice == null || pair.large.origPrice == null) throw new Error("Harga kombinasi ukuran belum tersedia");
+    surcharge = Number(pair.large.origPrice) - Number(pair.regular.origPrice);
+  } else {
+    if (large.addonPrice == null || regular.addonPrice == null) throw new Error("Harga ukuran belum tersedia");
+    surcharge = Number(large.addonPrice) - Number(regular.addonPrice);
+  }
+  if (!Number.isFinite(surcharge) || surcharge < 0) throw new Error("Harga ukuran belum valid");
+  return { largeAvailable: true, largeSurcharge: surcharge };
+}
+
 async function primary(params) {
   const action = params.get("action");
   const source = "klik-kopi";
@@ -85,14 +119,7 @@ async function primary(params) {
     if (!/^[a-zA-Z0-9._-]{1,100}$/.test(productId)) throw new Error("Kode produk tidak valid");
     const detail = await klikKopi("product-options?" + new URLSearchParams({ outletRef: code, productId, priceTier: "regular" }));
     if (String(detail.productId) !== productId) throw new Error("Rincian produk tidak cocok");
-    const size = detail.dimensions?.find(group => /^(size|cup-size)$/i.test(group.code));
-    if (!Array.isArray(size?.values)) throw new Error("Rincian ukuran belum tersedia");
-    // The source may send numeric option IDs in value and human labels in text.
-    const regular = size.values.find(option => /^(regular|reguler)$/i.test(String(option.text || option.value || "").trim()));
-    const large = size.values.find(option => /^large$/i.test(String(option.text || option.value || "").trim()));
-    const surcharge = large && regular ? Number(large.addonPrice) - Number(regular.addonPrice) : null;
-    if (large && (!Number.isFinite(surcharge) || surcharge < 0)) throw new Error("Harga ukuran belum valid");
-    return { outletCode: code, productId, source, largeAvailable: Boolean(large), largeSurcharge: surcharge };
+    return { outletCode: code, productId, source, ...readLargeSizing(detail, code) };
   }
   const data = await klikKopi("menu?" + new URLSearchParams({ outletRef: code, priceTier: "normal" }));
   if (!Array.isArray(data.menu) || data.storeCode && data.storeCode !== code) throw new Error("Menu outlet tidak valid");

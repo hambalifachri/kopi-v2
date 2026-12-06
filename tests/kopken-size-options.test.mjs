@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import handler from '../api/kopken.js';
+import handler, { readLargeSizing } from '../api/kopken.js';
 
 let detail;
 globalThis.fetch = async url => {
@@ -21,4 +21,21 @@ await check([{value:'regular',addonPrice:0},{value:'large',addonPrice:7000}],[tr
 await check([{value:'0',text:' Reguler ',addonPrice:2000},{value:'1',text:' LARGE ',addonPrice:10000}],[true,8000]);
 await check([{value:'0',text:'Regular',addonPrice:0}],[false,null]);
 await check([{value:'0',text:'Regular',addonPrice:0},{value:'1',text:'Large',addonPrice:-1}],null,503);
-console.log('5 size API regression cases passed');
+const numericDetail = {
+  storeCode: 'KK.BDL.RKSDRMN',
+  dimensions: [{ code: 2899, text: 'Size', values: [
+    { value: 4066, text: 'Regular', addonPrice: 0 },
+    { value: 4067, text: 'Large', addonPrice: 0 },
+  ] }],
+  defaults: { 2898: '4064', 2901: '4071' },
+  combinations: [
+    { selectionKey: '2898-4065:2899-4066:2901-4071:', origPrice: 19000 },
+    { selectionKey: '2898-4065:2899-4067:2901-4071:', origPrice: 25000 },
+    { selectionKey: '2898-4064:2899-4066:2901-4071:', origPrice: 19000 },
+    { selectionKey: '2898-4064:2899-4067:2901-4071:', origPrice: 27000 },
+  ],
+};
+assert.deepEqual(readLargeSizing(numericDetail, numericDetail.storeCode), { largeAvailable: true, largeSurcharge: 8000 });
+assert.throws(() => readLargeSizing(numericDetail, 'OTHER.OUTLET'), /outlet berbeda/);
+assert.throws(() => readLargeSizing({ ...numericDetail, combinations: numericDetail.combinations.slice(0, 3) }, numericDetail.storeCode), /kombinasi/);
+console.log('8 size API regression cases passed');
