@@ -3,9 +3,16 @@ import handler, { readLargeSizing } from '../api/kopken.js';
 
 let detail;
 let savedCatalog;
+let outletMenu;
+let outletStock;
 globalThis.fetch = async url => {
   if (String(url).endsWith('/session')) return { ok:true, headers:{getSetCookie:()=>['session=test; Path=/']} };
   if (String(url).includes('/functions/v1/kopken-catalog')) return { ok: Boolean(savedCatalog), json: async () => savedCatalog };
+  if (String(url).includes('/rest/v1/store_menus?')) {
+    assert.equal(new URL(url).searchParams.get('store_code'), 'eq.KK.BDL.RKSDRMN');
+    return { ok: Boolean(outletStock), json: async () => outletStock };
+  }
+  if (String(url).includes('/api/kopken/menu?')) return { ok: Boolean(outletMenu), json: async () => outletMenu };
   assert(String(url).includes('/product-options?'));
   return {ok:true,json:async()=>detail};
 };
@@ -52,4 +59,18 @@ assert.equal(fallbackResult.data.largeSurcharge, 8000);
 savedCatalog.payload.official_size_options['7833007000'].storeCode = 'OTHER.OUTLET';
 await handler({ method:'GET', url:'/api/kopken?action=size-options&outletCode=KK.BDL.RKSDRMN&productId=7833007000', headers:{} }, fallbackResult);
 assert.equal(fallbackResult.code, 503);
-console.log('10 size API regression cases passed');
+savedCatalog = undefined;
+outletMenu = { storeCode: 'KK.BDL.RKSDRMN', menu: [
+  { id:'9645', productCode:'7833007000', allowLarge:true, origPrice:19000 },
+] };
+outletStock = [{ product_code:'7833007000', regular_price:19000, large_price:27000 }];
+detail = { ...numericDetail, productId:'9645', storeCode:'OTHER.OUTLET' };
+const stockRequest = { method:'GET', url:'/api/kopken?action=size-options&outletCode=KK.BDL.RKSDRMN&productId=9645', headers:{} };
+await handler(stockRequest, fallbackResult);
+assert.equal(fallbackResult.code, 200);
+assert.equal(fallbackResult.data.source, 'catalog-provider');
+assert.equal(fallbackResult.data.largeSurcharge, 8000);
+outletStock[0].regular_price = 24000;
+await handler(stockRequest, fallbackResult);
+assert.equal(fallbackResult.code, 503);
+console.log('12 size API regression cases passed');

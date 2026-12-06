@@ -151,6 +151,28 @@ async function primary(params) {
     payload: { data: { is_closed: data.isClosed, menu_groups: [...groups].map(([group_name,menu_products]) => ({group_name,menu_products})) } } };
 }
 
+async function readOutletStockSizing(code, productId) {
+  const [catalog, stock] = await Promise.all([
+    klikKopi("menu?" + new URLSearchParams({ outletRef: code, priceTier: "normal" })),
+    rows("store_menus", {
+      select: "product_code,regular_price,large_price",
+      store_code: "eq." + code,
+      limit: "1000",
+    }),
+  ]);
+  if (catalog.storeCode !== code) throw new Error("Menu berasal dari outlet berbeda");
+  const product = catalog.menu?.find(item => String(item.id) === productId);
+  if (!product?.productCode || product.allowLarge !== true) throw new Error("Large belum terkonfirmasi");
+  const matches = stock.filter(row => String(row.product_code) === String(product.productCode));
+  const regular = Number(matches[0]?.regular_price);
+  const large = Number(matches[0]?.large_price);
+  if (matches.length !== 1 || !Number.isFinite(regular) || regular <= 0 ||
+      regular !== Number(product.origPrice) || !Number.isFinite(large) || large < regular) {
+    throw new Error("Harga ukuran outlet belum cocok");
+  }
+  return { outletCode: code, productId, source: SOURCE, largeAvailable: true, largeSurcharge: large - regular };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method tidak didukung' });
@@ -159,10 +181,15 @@ export default async function handler(req, res) {
   try { return res.status(200).json(await primary(params)); }
   catch {
     if (params.get('action') === 'size-options') {
+      const code = params.get('outletCode') || '';
+      const productId = params.get('productId') || '';
+      if (!/^[a-zA-Z0-9._-]{2,80}$/.test(code) || !/^[a-zA-Z0-9._-]{1,100}$/.test(productId)) {
+        return res.status(400).json({ error: 'Kode outlet atau produk tidak valid.' });
+      }
       try {
-        const code = params.get('outletCode') || '';
-        const productId = params.get('productId') || '';
-        if (!/^[a-zA-Z0-9._-]{2,80}$/.test(code) || !/^[a-zA-Z0-9._-]{1,100}$/.test(productId)) throw new Error('Kode tidak valid');
+        return res.status(200).json(await readOutletStockSizing(code, productId));
+      } catch { /* Try the captured official prices below. */ }
+      try {
         const headers = { Accept: 'application/json' };
         for (const key of ['apikey', 'authorization']) if (typeof req.headers?.[key] === 'string') headers[key] = req.headers[key];
         const response = await fetch(`${FALLBACK}?${new URLSearchParams({ action: 'menu', outletCode: code })}`, { headers, signal: AbortSignal.timeout(10000) });
