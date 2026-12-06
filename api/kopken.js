@@ -87,8 +87,9 @@ async function primary(params) {
     if (String(detail.productId) !== productId) throw new Error("Rincian produk tidak cocok");
     const size = detail.dimensions?.find(group => /^(size|cup-size)$/i.test(group.code));
     if (!Array.isArray(size?.values)) throw new Error("Rincian ukuran belum tersedia");
-    const regular = size.values.find(option => /^(regular|reguler)$/i.test(option.value));
-    const large = size.values.find(option => /^large$/i.test(option.value));
+    // The source may send numeric option IDs in value and human labels in text.
+    const regular = size.values.find(option => /^(regular|reguler)$/i.test(String(option.text || option.value || "").trim()));
+    const large = size.values.find(option => /^large$/i.test(String(option.text || option.value || "").trim()));
     const surcharge = large && regular ? Number(large.addonPrice) - Number(regular.addonPrice) : null;
     if (large && (!Number.isFinite(surcharge) || surcharge < 0)) throw new Error("Harga ukuran belum valid");
     return { outletCode: code, productId, source, largeAvailable: Boolean(large), largeSurcharge: surcharge };
