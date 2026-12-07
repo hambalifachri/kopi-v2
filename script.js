@@ -1830,8 +1830,10 @@ function closeOrderModal() {
 }
 
 function setModalStage(stage) {
+  orderModal.querySelector('.modal-card').classList.toggle('is-customizing', stage === 'customize');
   if (stage === "checkout") syncCheckoutOutletField();
   modalCustomize.hidden = stage !== "customize";
+  if (stage === "customize") modalCustomize.querySelector('.modal-customize-fields').scrollTop = 0;
   modalCartStage.hidden = stage !== "cart";
   modalCheckoutStage.hidden = stage !== "checkout";
 }

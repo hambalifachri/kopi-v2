@@ -32,7 +32,7 @@
     <meta name="theme-color" content="#d94b3d" />
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
     <link rel="stylesheet" href="assets/css/order-queue.css?v=20261014-1" />
-    <link rel="stylesheet" href="assets/css/mobile-dialogs.css?v=20261015-1" />
+    <link rel="stylesheet" href="assets/css/mobile-dialogs.css?v=20261207-cart-action" />
   </head> <!-- Ini tag penutup aslinya -->
   <body>
     <main class="poster-shell">
@@ -322,6 +322,7 @@
           </div>
 
           <div class="modal-stage" id="modalCustomize">
+            <div class="modal-customize-fields">
             <div class="modal-product-sticky">
               <div class="selected-drink modal-product" id="selectedDrink"></div>
               <div class="modal-quantity-control" aria-label="Jumlah pesanan">
@@ -331,7 +332,6 @@
                   <strong id="configuredQtyValue">1</strong>
                   <button id="configuredQtyIncrease" type="button" aria-label="Tambah jumlah">+</button>
                 </div>
-                <strong id="configuredQtyTotal">Rp0</strong>
               </div>
             </div>
             <div class="modal-options" id="modalOptions"></div>
@@ -339,9 +339,16 @@
               Catatan item
               <textarea id="itemNote" rows="2" placeholder="Contoh: less ice, gula normal, pisah topping, request cup"></textarea>
             </label>
-            <button class="configure-button" id="addConfiguredItem" type="button" disabled>
-              Tambahkan ke Keranjang
-            </button>
+            </div>
+            <aside class="modal-customize-summary" aria-label="Ringkasan pesanan">
+              <div class="modal-customize-total">
+                <span>Total</span>
+                <strong id="configuredQtyTotal" aria-live="polite">Rp0</strong>
+              </div>
+              <button class="configure-button" id="addConfiguredItem" type="button" disabled>
+                Tambahkan ke Keranjang
+              </button>
+            </aside>
           </div>
 
           <div class="modal-stage" id="modalCartStage" hidden>
@@ -626,7 +633,7 @@
     <script src="gallery-images.js"></script>
     <script src="menu-data.js?v=20261201-kkm-large-8k"></script>
     <script src="assets/js/api.js?v=20261207-cheesycake-food"></script>
-    <script src="script.js?v=20261207-cheesycake-food"></script>
+    <script src="script.js?v=20261207-cart-action"></script>
     <script src="assets/js/payment-qris.js?v=20261106-1"></script>
     <script src="assets/js/best-sellers.js?v=20261030-1"></script>
     <script src="assets/js/order-queue.js?v=20261029-queue-confirm"></script>

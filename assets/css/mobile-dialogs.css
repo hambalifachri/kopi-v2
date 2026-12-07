@@ -1,4 +1,61 @@
 /* Keep phone dialogs inside the visible area above browser controls and keyboards. */
+.order-modal .modal-card.is-customizing {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+#modalCustomize:not([hidden]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  overflow: hidden;
+  gap: 0;
+}
+.modal-customize-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 4px 14px 0;
+}
+.modal-customize-fields .modal-product-sticky { top: 0; }
+.modal-customize-fields .modal-quantity-control { grid-template-columns: 1fr auto; }
+.modal-customize-summary {
+  display: grid;
+  grid-template-columns: minmax(80px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #eaded7;
+  background: #fff;
+}
+.modal-customize-total { display: grid; gap: 4px; }
+.modal-customize-total span { color: var(--muted); font-size: .78rem; }
+.modal-customize-total strong { color: var(--brown); font-size: 1.05rem; }
+.modal-customize-summary .configure-button { min-height: 44px; white-space: normal; }
+@media screen and (max-height: 600px) {
+  .modal-customize-fields .modal-product-sticky { position: static; }
+}
+@media screen and (min-width: 1000px) {
+  .order-modal .modal-card.is-customizing { width: min(100%, 960px); }
+  #modalCustomize:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .modal-customize-summary {
+    grid-template-columns: minmax(0, 1fr);
+    align-self: start;
+    padding: 16px;
+    border: 1px solid #eaded7;
+    border-radius: 10px;
+    background: #fff8f1;
+  }
+}
 @media screen and (max-width: 760px) {
   .order-modal,
   .receipt-modal {
