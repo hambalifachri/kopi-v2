@@ -1799,7 +1799,7 @@ async function saveOrderToSupabase(order) {
 }
 
 function isFoodItem(item) { 
-  const foodGroups = new Set(["food", "chef-martin", "kenangan-toast", "fore-deli", "cerita-roti", "bakery", "snack"]);
+  const foodGroups = new Set(["food", "chef-martin", "kenangan-toast", "fore-deli", "cerita-roti", "bakery", "boulangerie", "spicy-saudi", "snack"]);
   return getItemGroups(item).some((group) => foodGroups.has(String(group).toLowerCase()))
     || ["food", "toast", "cookie"].includes(String(item.kind || "").toLowerCase());
 }

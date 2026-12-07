@@ -74,6 +74,8 @@ const KOPI_KENANGAN_EXCLUDED_NAME_PATTERNS = [
 
 const KOPI_KENANGAN_API_MENU_OVERRIDES = {
   "choco-cream-long-bread": { kind: "food" },
+  "cookies-n-cream-cheesycake": { kind: "food" },
+  "cookies-and-cream-cheesycake": { kind: "food" },
   "og-thai-tea": { noSugar: true },
   "oatside-kopi-kenangan-mantan": {
     largePrice: 20000,
