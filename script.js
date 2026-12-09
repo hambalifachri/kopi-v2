@@ -693,8 +693,10 @@ function getKopkenPremiumOutletOfficialSurcharge(item) {
   return usesPremiumPricing ? 3000 : 0;
 }
 
-function getOfficialItemPrice(item, excludeVoucherExtras = false) {
-  const sourceItem = menuItems.find((menuItem) => menuItem.id === item.id) || item;
+function getOfficialItemPrice(item, excludeVoucherExtras = false, pricingSource = null) {
+  const savedLargePrice = getMenuPriceValue(item, excludeVoucherExtras ? "voucherEligiblePrice" : "officialPrice");
+  if (!pricingSource && String(item.options?.size || "").toLowerCase() === "large" && savedLargePrice) return savedLargePrice;
+  const sourceItem = pricingSource || menuItems.find((menuItem) => menuItem.id === item.id) || item;
   if (item.dynamicOutletBundle) {
     const bundleItem = item.bundleOptionGroups
       ? { ...item, options: item.bundleOptionGroups }
@@ -708,7 +710,7 @@ function getOfficialItemPrice(item, excludeVoucherExtras = false) {
 
   let officialPrice = getMenuPriceValue(sourceItem, "oldPrice", "origPrice", "orig_price", "price") || item.price;
   const selectedSize = String(item.options?.size || item.options?.cupSize || "").toLowerCase();
-  const regularSellingPrice = getMenuPriceValue(sourceItem, "price") || 0;
+  const regularSellingPrice = getMenuPriceValue(sourceItem, "regularSellingPrice", "price") || 0;
 
   if (selectedSize === "large" && !sourceItem.noRegular) {
     const explicitLargeOfficialPrice = getMenuPriceValue(
@@ -2029,6 +2031,11 @@ function addItem(id, note = "", quantity = 1) {
   cart.set(cartKey, {
     ...item,
     price: calculatedPrice, // Pakai harga hasil hitungan
+    regularSellingPrice: item.price,
+    ...(String(options.size || "").toLowerCase() === "large" ? {
+      officialPrice: getOfficialItemPrice({ ...item, options }, false, item),
+      voucherEligiblePrice: getOfficialItemPrice({ ...item, options }, true, item),
+    } : {}),
     cartKey,
     options,
     bundleOptionGroups: item.dynamicOutletBundle ? cloneOptionGroups(item.options) : undefined,

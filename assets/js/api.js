@@ -1622,7 +1622,11 @@ window.validateKopkenCartAvailability = async function() {
         await window.ensureKopkenLargePrice(product);
         if (product.noLarge) { incomplete.push(item.name); continue; }
         const price = calculateItemPrice(product, item.options);
-        if (price !== item.price) { item.price = price; repriced.push(item.name); }
+        const officialPrice = getOfficialItemPrice({ ...product, options: item.options }, false, product);
+        const voucherEligiblePrice = getOfficialItemPrice({ ...product, options: item.options }, true, product);
+        if (price !== item.price || officialPrice !== getOfficialItemPrice(item)
+            || voucherEligiblePrice !== getOfficialItemPrice(item, true)) repriced.push(item.name);
+        Object.assign(item, { price, regularSellingPrice: product.price, officialPrice, voucherEligiblePrice });
       }
       if (getItemOptionGroups(product).filter(group => shouldShowOptionGroup(group, item.options || {})).some(group => !group.options.some(option => option.value === item.options?.[group.key] && !option.disabled))) incomplete.push(item.name);
     }
@@ -1631,11 +1635,12 @@ window.validateKopkenCartAvailability = async function() {
   menuItems.length = 0;
   menuItems.push(...otherBrands,...validItems);
   setKopiKenanganOutletState({menuLoaded:true,menuLoading:false,source:latest.source,menuUpdatedAt:latest.updatedAt || "",outletCategory:latest.category || outlet.outletCategory});
+  saveCartToStorage();
   if (typeof renderMenu === "function") renderMenu();
   if (repriced.length) {
     saveCartToStorage();
     renderCart();
-    throw new Error("Harga Large diperbarui mengikuti outlet. Periksa total keranjang lalu lanjutkan kembali.");
+    throw new Error("Harga atau dasar voucher Large diperbarui mengikuti outlet. Periksa total keranjang lalu lanjutkan kembali.");
   }
   if (incomplete.length) {
     throw new Error("Pilihan menu perlu diperbarui. Hapus lalu tambahkan kembali " + [...new Set(incomplete)].join(", ") + " agar ukuran, gula, es, dan pilihan lainnya terisi lengkap.");
