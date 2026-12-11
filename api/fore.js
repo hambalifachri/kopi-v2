@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     const response = await fetch(OFFICIAL + '?' + params, { headers, signal: AbortSignal.timeout(4000) });
     if (response.ok) {
       const body = await response.json();
-      if (action === 'fore-outlets' ? Array.isArray(body.outlets) : Array.isArray(body.master) && Array.isArray(body.storeMenu)) return res.status(200).json(body);
+      if (action === 'fore-outlets' ? Array.isArray(body.outlets) && body.outlets.length > 0 : Array.isArray(body.master) && Array.isArray(body.storeMenu)) return res.status(200).json(body);
     }
   } catch { /* Try the existing catalog below. */ }
   try {
