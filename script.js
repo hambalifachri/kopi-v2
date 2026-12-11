@@ -1188,7 +1188,7 @@ function sortOrderItemsByCatalog(items, brandId = getCartBrandId()) {
   const brand = getBrandById(brandId);
   const categoryIds = (brand.categories || [])
     .map((category) => category.id)
-    .filter((categoryId) => brandId !== "kopi-kenangan" || (!String(categoryId).startsWith("promo-") && categoryId !== "baru"));
+    .filter((categoryId) => brandId !== "kopi-kenangan" || !String(categoryId).startsWith("promo-"));
   return items
     .map((item, originalIndex) => {
       const catalogIndex = menuItems.findIndex((catalogItem) => (
@@ -1196,7 +1196,8 @@ function sortOrderItemsByCatalog(items, brandId = getCartBrandId()) {
         || (catalogItem.name === item.name && (catalogItem.brand || "kopi-kenangan") === brandId)
       ));
       const catalogItem = catalogIndex >= 0 ? menuItems[catalogIndex] : item;
-      const groups = getItemGroups(catalogItem);
+      const groups = [...getItemGroups(catalogItem)];
+      if (brandId === "kopi-kenangan" && catalogItem.isNew === true && !groups.includes("baru")) groups.unshift("baru");
       const matchedCategory = categoryIds.findIndex((categoryId) => groups.includes(categoryId));
       return {
         item,
