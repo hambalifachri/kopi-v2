@@ -747,15 +747,25 @@ window.resolveSelectedKopkenOutlet = async function() {
   const code = String(state.outletCode || "");
   if (!code) throw new Error("Pilih outlet dahulu");
   const keyword = String(state.outletName || code).replace(/^kopi\s+kenangan\s*-\s*/i, "").trim();
-  const response = await fetch(KOPKEN_CATALOG_API + "?" + new URLSearchParams({ action: "outlets", keyword }), {
-    headers: getBrandCatalogHeaders(), cache: "no-store", signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok) throw new Error("Identitas outlet belum bisa diperiksa");
-  const result = await response.json();
-  const exact = result.outlets?.find(outlet => String(getOutletCode(outlet)) === code);
+  const commonWords = new Set(['ruko', 'mall', 'kopi', 'kenangan', 'jakarta', 'utara', 'selatan', 'barat', 'timur', 'pusat', 'fck']);
+  const keywords = [...new Set([String(state.searchKeyword || '').trim(), keyword,
+    ...keyword.split(/\s+/).filter(word => word.length >= 3 && !commonWords.has(word.toLowerCase())),
+  ].filter(value => value.length >= 3))];
+  let exact;
+  let resolvedKeyword;
+  for (const search of keywords) {
+    const response = await fetch(KOPKEN_CATALOG_API + "?" + new URLSearchParams({ action: "outlets", keyword: search }), {
+      headers: getBrandCatalogHeaders(), cache: "no-store", signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error("Identitas outlet belum bisa diperiksa");
+    const result = await response.json();
+    if (getKopiKenanganOutletState().outletCode !== code) throw new Error("Pilihan outlet berubah");
+    exact = result.outlets?.find(outlet => String(getOutletCode(outlet)) === code);
+    if (exact) { resolvedKeyword = search; break; }
+  }
   if (!exact) throw new Error("Outlet tersimpan belum ditemukan. Pilih ulang outlet yang benar.");
   if (getKopiKenanganOutletState().outletCode !== code) throw new Error("Pilihan outlet berubah");
-  saveSelectedOutlet({ ...exact, code, searchKeyword: state.searchKeyword });
+  saveSelectedOutlet({ ...exact, code, searchKeyword: resolvedKeyword });
   return { code, name: getOutletDisplayName(exact), address: exact.address || "" };
 };
 
