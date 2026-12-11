@@ -1705,8 +1705,7 @@ function buildStoredOrderBatches(entries) {
       number: index + 1,
       officialTotal: bucket.reduce((sum, item) => sum + getOfficialItemPrice(item), 0),
       voucherEligibleTotal: bucket.reduce((sum, item) => sum + item.batchPrice, 0),
-      voucherKind: bucket.reduce((sum, item) => sum + item.batchPrice, 0) >= 70000 ? "minimum_70000"
-        : bucket.reduce((sum, item) => sum + item.batchPrice, 0) >= 50000 ? "minimum_50000" : "no_minimum",
+      voucherKind: bucket.reduce((sum, item) => sum + item.batchPrice, 0) >= 50000 ? "minimum_50000" : "no_minimum",
       sellingTotal: bucket.reduce((sum, item) => sum + item.price, 0),
       items: sortOrderItemsByCatalog(groupedItems, "kopi-kenangan"),
     };
@@ -2371,19 +2370,17 @@ function buildKopkenOrderBatches(items) {
   // items. Minimum-purchase validation still runs before checkout.
   if(total<=78000)return [[...items]];
   const canAppend = (bucket,sum,item,low,high) => sum+item.batchPrice <= high
-    && (!kopkenMax3ItemsEnabled || bucket.length<3 || sum<Math.max(minimum,low>=70000?70000:50000));
-  // Prefer most 70k batches, then most 50k batches, then most 50k-60k
-  // batches. Equivalent plans use the least excess above voucher minimums.
+    && (!kopkenMax3ItemsEnabled || bucket.length<3 || sum<Math.max(minimum,50000));
+  // Use as many minimum-50k vouchers as possible, preferring 50k-60k batches.
+  // Keep excess in the remaining items when equivalent plans exist.
   let budget = 60000;
-  for (let count70=Math.min(items.length,Math.floor(total/70000));count70>=0 && budget>0;count70--) {
-    for (let count50=minimum>69999?0:Math.min(items.length-count70,Math.floor((total-count70*70000)/50000));count50>=0 && budget>0;count50--) {
+  for (let count50=Math.min(items.length,Math.floor(total/50000));count50>=0 && budget>0;count50--) {
       for(let preferred50=count50;preferred50>=0 && budget>0;preferred50--) {
-      const capacity50=preferred50*60000+(count50-preferred50)*69999;
-      const leastSmall=Math.max(0,Math.ceil((total-count70*78000-capacity50)/49999));
-      const mostSmall=minimum?0:items.length-count70-count50;
+      const capacity50=preferred50*60000+(count50-preferred50)*78000;
+      const leastSmall=Math.max(0,Math.ceil((total-capacity50)/49999));
+      const mostSmall=minimum?0:items.length-count50;
       for(let small=leastSmall;small<=mostSmall && budget>0;small++) {
-        const limits=[...Array.from({length:count70},()=>[Math.max(70000,minimum),78000]),
-          ...Array.from({length:count50},(_,i)=>[Math.max(50000,minimum),i<preferred50?60000:69999]),
+        const limits=[...Array.from({length:count50},(_,i)=>[Math.max(50000,minimum),i<preferred50?60000:78000]),
           ...Array.from({length:small},()=>[1,49999])];
         if(!limits.length || limits.some(([lo,hi])=>lo>hi)
           || limits.reduce((s,x)=>s+x[0],0)>total) continue;
@@ -2393,19 +2390,17 @@ function buildKopkenOrderBatches(items) {
           if(--budget<0)return false;
           if(index===sorted.length) {
             if(!sums.every((sum,i)=>sum>=limits[i][0]))return false;
-            const score=[sums.slice(0,count70).reduce((a,b)=>a+b,0),
-              sums.slice(count70,count70+count50).reduce((a,b)=>a+b,0)];
-            if(!bestScore || score[0]<bestScore[0] || score[0]===bestScore[0] && score[1]<bestScore[1]) {
+            const score=sums.slice(0,count50).reduce((a,b)=>a+b,0);
+            if(bestScore===null || score<bestScore) {
               bestScore=score;best=buckets.map(bucket=>[...bucket]);
             }
             return true;
           }
           const remaining=sorted.slice(index).reduce((s,item)=>s+item.batchPrice,0);
           if(remaining<sums.reduce((s,sum,i)=>s+Math.max(0,limits[i][0]-sum),0))return false;
-          if(bestScore) {
-            const lower70=sums.slice(0,count70).reduce((s,sum,i)=>s+Math.max(sum,limits[i][0]),0);
-            const lower50=sums.slice(count70,count70+count50).reduce((s,sum,i)=>s+Math.max(sum,limits[count70+i][0]),0);
-            if(lower70>bestScore[0] || lower70===bestScore[0] && lower50>=bestScore[1])return false;
+          if(bestScore!==null) {
+            const lower50=sums.slice(0,count50).reduce((s,sum,i)=>s+Math.max(sum,limits[i][0]),0);
+            if(lower50>=bestScore)return false;
           }
           const state=index+'|'+sums.map((sum,i)=>`${limits[i]},${sum},${buckets[i].length}`).sort().join('|');
           if(visited.has(state))return false;
@@ -2425,12 +2420,11 @@ function buildKopkenOrderBatches(items) {
       }
       }
     }
-  }
   // Bounded subset sums keep large carts responsive after the search budget.
   let remaining=[...sorted];const result=[];
   while(remaining.length) {
     let chosen=null;
-    for(const [low,high] of [[70000,78000],[Math.max(50000,minimum),60000],[Math.max(60001,minimum),69999],[1,49999]]) {
+    for(const [low,high] of [[Math.max(50000,minimum),60000],[Math.max(60001,minimum),78000],[1,49999]]) {
       if(low>high)continue;
       const sums=new Map([[0,[]]]);
       remaining.forEach((item,index)=>{
@@ -2473,7 +2467,7 @@ function buildWhatsappMessage(formData, savedOrder) {
       }
     });
 
-    // Gabungkan sampai Rp71 ribu tanpa mengejar jenis voucher.
+    // Pembagian mengikuti prioritas voucher minimum Rp50.000.
     const buckets = buildKopkenOrderBatches(flattenedItems);
 
     orderLinesText = buckets.map((bucket, index) => {

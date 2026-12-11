@@ -11,22 +11,22 @@ function check(prices,wanted){
  assert(sums.every(s=>s>0&&s<=78000));if(wanted)assert.deepStrictEqual(sums,wanted);
  console.log(JSON.stringify({prices,sums,ms:Date.now()-t}));return sums;
 }
-check([38000,36000,32000,31000,25000],[70000,56000,36000]);
+check([38000,36000,32000,31000,25000],[57000,67000,38000]);
 assert(check([33000,31000,27000,25000]).every(total=>total>=50000&&total<=60000));
-check([38000,34000,32000,31000],[70000,65000]);
+check([38000,34000,32000,31000],[72000,63000]);
 check([25000,25000,20000],[70000]);
 check([38000,30000,25000],[55000,38000]);
 check([35000,34500],[69500]);check([39000,39000],[78000]);
 check([22000,19000,12000,12000],[65000]);
 check([25000,25000,15000],[65000]);
-check(Array(28).fill(19000),Array(7).fill(76000));
+check(Array(28).fill(19000),[...Array(9).fill(57000),19000]);
 ctx.kopkenMax3ItemsEnabled=true;check([10000,10000,10000,10000,10000,10000,10000],[70000]);
 check([22000,19000,12000,12000],[65000]);
 ctx.kopkenMinimumEnabled=true;check([22000,19000,12000,12000],[65000]);
-ctx.kopkenMinimumEnabled=true;ctx.kopkenMax3ItemsEnabled=false;check([38000,32000,31000,25000],[70000,56000]);
+ctx.kopkenMinimumEnabled=true;ctx.kopkenMax3ItemsEnabled=false;check([38000,32000,31000,25000],[57000,69000]);
 ctx.kopkenMinimumEnabled=false;
 // Compare bounded searches against all partitions of small carts.
-function score(s){return [s.filter(x=>x>=70000).length,s.filter(x=>x>=50000&&x<70000).length,s.filter(x=>x>=50000&&x<=60000).length,-s.filter(x=>x<50000).length,-s.filter(x=>x>=70000).reduce((a,b)=>a+b,0),-s.filter(x=>x>=50000&&x<70000).reduce((a,b)=>a+b,0)];}
+function score(s){return [s.filter(x=>x>=50000).length,s.filter(x=>x>=50000&&x<=60000).length,-s.filter(x=>x<50000).length,-s.filter(x=>x>=50000).reduce((a,b)=>a+b,0)];}
 function greater(a,b){for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]>b[i];}return false;}
 function oracle(p){
  const total=p.reduce((a,b)=>a+b,0);
