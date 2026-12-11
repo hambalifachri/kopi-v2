@@ -1196,8 +1196,8 @@ function sortOrderItemsByCatalog(items, brandId = getCartBrandId()) {
         || (catalogItem.name === item.name && (catalogItem.brand || "kopi-kenangan") === brandId)
       ));
       const catalogItem = catalogIndex >= 0 ? menuItems[catalogIndex] : item;
-      const groups = [...getItemGroups(catalogItem)];
-      if (brandId === "kopi-kenangan" && catalogItem.isNew === true && !groups.includes("baru")) groups.unshift("baru");
+      const groups = [...new Set([...getItemGroups(catalogItem), ...getItemGroups(item)])];
+      if (brandId === "kopi-kenangan" && (catalogItem.isNew === true || item.isNew === true) && !groups.includes("baru")) groups.unshift("baru");
       const matchedCategory = categoryIds.findIndex((categoryId) => groups.includes(categoryId));
       return {
         item,
@@ -1662,6 +1662,7 @@ function serializeStoredOrderItem(item, qty = item.qty) {
   return {
     id: item.id,
     group: item.group,
+    isNew: item.isNew === true || getItemGroups(item).includes("baru"),
     brand: getBrandById(item.brand).label,
     name: item.name,
     price: item.price,

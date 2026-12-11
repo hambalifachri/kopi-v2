@@ -30,4 +30,16 @@ assert.deepEqual(Array.from(result.filter(item => item.id === 'coffee'), item =>
 assert.equal(result.reduce((total, item) => total + item.qty, 0), items.reduce((total, item) => total + item.qty, 0));
 assert.equal(JSON.stringify(items), before);
 assert.deepEqual(context.menuItems[1].group, ['coffee']);
+// The cart keeps Baru even when a subsequent catalogue response omits it.
+context.menuItems = [
+  { id:'caramel-macchiato', name:'Caramel Macchiato', group:'coffee' },
+  { id:'kopken-live-4804341000', name:'Blueberry Cheesecake Frappe', group:'kenangan-frappe' },
+];
+const orderItems = [
+  { id:'caramel-macchiato', name:'Caramel Macchiato', group:'coffee', qty:1 },
+  { id:'kopken-live-4804341000', name:'Blueberry Cheesecake Frappe', group:'baru', qty:1 },
+];
+assert.deepEqual(Array.from(context.sortOrderItemsByCatalog(orderItems, 'kopi-kenangan'), item => item.name),
+  ['Blueberry Cheesecake Frappe','Caramel Macchiato']);
+assert.equal(context.menuItems[1].group, 'kenangan-frappe');
 console.log('WhatsApp category order, new-item priority and distinct item options passed');

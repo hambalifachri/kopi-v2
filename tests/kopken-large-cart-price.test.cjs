@@ -27,7 +27,7 @@ const ctx = {
   kopkenMinimumEnabled: false, kopkenMinimumOfficialTotal: 50000, kopkenMax3ItemsEnabled: false,
 };
 vm.createContext(ctx);
-for (const name of ['getMenuPriceValue', 'getOfficialItemPrice', 'calculateItemPrice', 'addItem',
+for (const name of ['getItemGroups', 'getMenuPriceValue', 'getOfficialItemPrice', 'calculateItemPrice', 'addItem',
   'serializeStoredOrderItem', 'buildStoredOrderBatches', 'buildKopkenOrderBatches']) {
   vm.runInContext(extract(name), ctx);
 }
