@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fachrindah-pwa-v77-admin-order';
+const CACHE_NAME = 'fachrindah-pwa-v78-kopienakeuun-catalog';
 const urlsToCache = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const urlsToCache = [
   './menu-data.js?v=20261201-kkm-large-8k',
   './script.js?v=20261214-admin-order',
   './assets/js/payment-qris.js?v=20261106-1',
-  './assets/js/api.js?v=20261214-admin-order',
+  './assets/js/api.js?v=20261214-kopienakeuun-catalog',
   './assets/js/order-queue.js?v=20261029-queue-confirm',
   './assets/js/best-sellers.js?v=20261030-1',
   './assets/data/best-sellers.json?v=20261030',

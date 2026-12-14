@@ -1,3 +1,4 @@
+import { isConfigured as hasOwnCatalogKey, readCatalog as readOwnCatalog } from '../server/kopienakeuun-catalog.js';
 // Public browser API used by Dibeliin; outlet reference prices never replace our selling prices.
 const BASE = 'https://db.akzara.id';
 const PUBLIC_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpubWtqbHh2d3N3cW9iZmxldXB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4Mjc2NjksImV4cCI6MjA4NDQwMzY2OX0.3an86_X5-KwdVcE9jIOP2v-mJiQQe_UV55uYV0AuIXk";
@@ -178,6 +179,10 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method tidak didukung' });
   const params = new URL(req.url, 'https://local.invalid').searchParams;
   if (!['outlets', 'live-menu', 'status', 'size-options'].includes(params.get('action'))) return res.status(400).json({ error: 'Action tidak valid' });
+  if (hasOwnCatalogKey() && ['outlets', 'live-menu', 'size-options'].includes(params.get('action'))) {
+    try { return res.status(200).json(await readOwnCatalog(params)); }
+    catch { /* Keep the existing catalogue and verified sizing fallback available. */ }
+  }
   try { return res.status(200).json(await primary(params)); }
   catch {
     if (params.get('action') === 'size-options') {
