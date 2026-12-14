@@ -27,15 +27,23 @@ assert.equal(ctx.checkStoreStatus('kopi-kenangan').closed, true);
 ctx.window.ADMIN_CATALOG_MODE = true;
 const callbacks = {};
 for (const name of ['orderForm', 'goCheckoutButton']) {
-  ctx[name] = {addEventListener: (event, callback) => { callbacks[name] = callback; }};
+  ctx[name] = {addEventListener: (event, callback) => { callbacks[name] = callback; }, querySelector: () => ({disabled: false})};
   const start = source.indexOf(name + '.addEventListener("' + (name === 'orderForm' ? 'submit' : 'click') + '"');
   const end = source.indexOf('\n});', start) + 4;
   vm.runInContext(source.slice(start, end), ctx);
 }
 (async () => {
   let prevented = false;
+  let checked = 0;
+  const messages = [];
+  ctx.window.requireAdminCatalogAccess = async () => { checked++; throw new Error('Sesi admin berakhir'); };
+  ctx.FormData = class {};
+  ctx.alert = message => messages.push(message);
+  ctx.console = {error() {}};
   await callbacks.orderForm({preventDefault: () => { prevented = true; }});
   await callbacks.goCheckoutButton();
   assert(prevented);
-  console.log('Admin preview isolates cart storage; customer closures and read-only checkout guards passed');
+  assert.equal(checked, 2);
+  assert.equal(messages.length, 2);
+  console.log('Admin cart isolation, customer closures and renewed authorization before checkout/save passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

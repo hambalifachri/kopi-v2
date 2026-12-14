@@ -3186,10 +3186,10 @@ continueShoppingButton.addEventListener("click", () => closeOrderModal());
 // GEMBOK REAL-TIME: Memperbaiki aksi klik tombol "Selesai, Bayar QRIS" saat testing lokal
 // Pada goCheckoutButton
 goCheckoutButton.addEventListener("click", async () => {
-  if (window.ADMIN_CATALOG_MODE === true) return;
   if (goCheckoutButton.disabled) return;
   goCheckoutButton.disabled = true;
   try {
+    if (window.ADMIN_CATALOG_MODE === true) await window.requireAdminCatalogAccess();
     await fetchStoreSettings(true);
     if (getCartBrandId() === "kopi-kenangan") {
       if (typeof window.requireKopkenPickupOpen !== "function") throw new Error("Muat ulang halaman untuk memeriksa status outlet.");
@@ -3243,11 +3243,11 @@ takeawayPlasticInput?.addEventListener("change", () => renderCart());
 
 orderForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (window.ADMIN_CATALOG_MODE === true) return;
   const formData = new FormData(orderForm);
   const submitButton = orderForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
   try {
+    if (window.ADMIN_CATALOG_MODE === true) await window.requireAdminCatalogAccess();
     if (getCartBrandId() === "kopi-kenangan") {
       if (typeof window.confirmKopkenQueue !== "function") throw new Error("Muat ulang halaman untuk memeriksa antrean pesanan.");
       if (!await window.confirmKopkenQueue()) return;

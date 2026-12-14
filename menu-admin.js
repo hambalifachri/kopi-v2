@@ -1,4 +1,4 @@
-/* Reuse the customer catalogue and pricing code in an isolated, read-only view. */
+/* Reuse customer catalogue, checkout and WhatsApp formatting with admin access. */
 (() => {
   const config = window.KOPI_SUPABASE_CONFIG;
   const client = window.supabase.createClient(config.url, config.anonKey);
@@ -23,6 +23,7 @@
     const access = await client.from('orders').select('id', { head: true, count: 'exact' });
     if (access.error || !(access.count > 0)) throw new Error('Akun ini belum memiliki akses pesanan admin.');
   }
+  window.requireAdminCatalogAccess = verifyAdmin;
 
   async function loadCatalog() {
     const request = ++generation;
@@ -43,19 +44,21 @@
       const base = doc.createElement('base');
       base.href = new URL('./', window.location.href).href;
       const mode = doc.createElement('script');
-      mode.textContent = 'window.ADMIN_CATALOG_MODE = true;';
+      mode.textContent = 'window.ADMIN_CATALOG_MODE = true; window.requireAdminCatalogAccess = () => window.parent.requireAdminCatalogAccess();';
       doc.head.prepend(base, mode);
       const style = doc.createElement('style');
       style.textContent = `
         .menu-card.sold-out, .menu-card.sold-out .add-button { pointer-events: auto !important; }
-        #resellerAccessButton, #resellerModal, #resellerLoginForm, #goCheckout,
-        .modal-checkout, #brandChooserModal, #brandChooser, .floating-wa,
+        #resellerAccessButton, #resellerModal, #resellerLoginForm,
+        #brandChooserModal, #brandChooser, .floating-wa,
         #reviewForm, .site-footer { display: none !important; }
       `;
       doc.head.append(style);
-      doc.querySelectorAll('noscript, .statcounter, script[src*="statcounter"], script[src*="payment-qris"], script[src*="order-queue"]').forEach(node => node.remove());
+      doc.querySelectorAll('noscript, .statcounter, script[src*="statcounter"]').forEach(node => node.remove());
+      const whatsappLink = doc.querySelector('#continueOrderWhatsapp');
+      if (whatsappLink) { whatsappLink.target = '_blank'; whatsappLink.rel = 'noopener'; }
       const frame = document.createElement('iframe');
-      frame.title = 'Katalog menu dan simulasi harga khusus admin';
+      frame.title = 'Menu, harga dan pemesanan khusus admin';
       frame.srcdoc = '<!doctype html>\n' + doc.documentElement.outerHTML;
       $('#catalogHost').replaceChildren(frame);
       $('#catalogStatus').textContent = '';
