@@ -1,5 +1,6 @@
 // Tambahkan ini di bagian awal script Anda
 window.addEventListener('load', function() {
+    if (window.ADMIN_CATALOG_MODE === true) return;
     const lastVersion = localStorage.getItem('app_version');
     const currentVersion = '20260921-2'; // Samakan dengan versi file di atas
 
@@ -217,6 +218,7 @@ async function refreshKopkenOutletStatus(code) {
 }
 
 window.getKopkenPickupBlock = function() {
+  if (window.ADMIN_CATALOG_MODE === true) return "";
   const outlet = window.kopiKenanganOutletState;
   if (outlet.pickupStatus === "closed") return "Outlet sedang tutup";
   if (outlet.pickupStatus === "onsite_only") return "Outlet hanya menerima pesanan langsung di lokasi";
@@ -877,7 +879,7 @@ function renderOutletResults(outlets, keyword = "") {
       statusElement.textContent = result.status === "open" ? "BUKA" : result.status === "closed" ? "TUTUP"
         : result.status === "onsite_only" ? "PESAN DI OUTLET" : "STATUS BELUM TERSEDIA";
       statusElement.className = result.status === "open" ? "outlet-open-status" : closed ? "outlet-closed-status" : "outlet-unknown-status";
-      button.disabled = closed;
+      button.disabled = closed && window.ADMIN_CATALOG_MODE !== true;
       button.classList.toggle("outlet-result-closed", closed);
     } catch {
       if (button.isConnected) statusElement.textContent = "STATUS BELUM TERSEDIA";
@@ -910,7 +912,7 @@ function renderOutletResults(outlets, keyword = "") {
       const button = document.createElement("button");
       button.type = "button";
       button.className = `outlet-result${isClosed ? " outlet-result-closed" : ""}`;
-      button.disabled = isClosed;
+      button.disabled = isClosed && window.ADMIN_CATALOG_MODE !== true;
       const nameElement = document.createElement("strong");
       nameElement.textContent = name;
       const heading = document.createElement("span");
@@ -1236,7 +1238,7 @@ function renderLiveBrandOutletResults(brandId, outlets) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = `outlet-result${isClosed ? " outlet-result-closed" : ""}`;
-      button.disabled = isClosed;
+      button.disabled = isClosed && window.ADMIN_CATALOG_MODE !== true;
       const title = document.createElement("strong");
       title.textContent = name;
       button.appendChild(title);

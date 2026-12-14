@@ -1,12 +1,12 @@
-const CACHE_NAME = 'fachrindah-pwa-v75-min50-priority';
+const CACHE_NAME = 'fachrindah-pwa-v76-admin-catalog';
 const urlsToCache = [
   './',
   './index.html',
   './styles.css?v=20261113-outlet-status',
   './menu-data.js?v=20261201-kkm-large-8k',
-  './script.js?v=20261211-min50-priority',
+  './script.js?v=20261214-admin-catalog',
   './assets/js/payment-qris.js?v=20261106-1',
-  './assets/js/api.js?v=20261211-outlet-identity',
+  './assets/js/api.js?v=20261214-admin-catalog',
   './assets/js/order-queue.js?v=20261029-queue-confirm',
   './assets/js/best-sellers.js?v=20261030-1',
   './assets/data/best-sellers.json?v=20261030',

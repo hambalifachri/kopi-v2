@@ -92,6 +92,7 @@ setInterval(fetchStoreSettings, 30000);
 const storeConfig = STORE_CONFIG_DATA;
 
 function checkStoreStatus(brandId) {
+  if (window.ADMIN_CATALOG_MODE === true) return { closed: false };
   const now = getJakartaDate();
   const day = now.getDay(); 
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
@@ -1154,9 +1155,9 @@ function menuCard(item) {
   const resellerBadge = isResellerEligible(item) ? `<span class="reseller-price-badge">Reseller hemat ${rupiah.format(RESELLER_DISCOUNT)}</span>` : "";
   
   const buttonText = store.closed ? "Tutup" : (item.syncPending ? "Menunggu sync" : (currentlySoldOut ? "Habis" : "Tambah"));
-  const buttonHtml = currentlySoldOut 
+  const buttonHtml = item.syncPending || (currentlySoldOut && window.ADMIN_CATALOG_MODE !== true)
     ? `<button class="add-button" type="button" disabled>${buttonText}</button>`
-    : `<button class="add-button" type="button" data-id="${escapeHtml(item.id)}">Tambah</button>`;
+    : `<button class="add-button" type="button" data-id="${escapeHtml(item.id)}">${window.ADMIN_CATALOG_MODE === true ? "Lihat harga & pilihan" : "Tambah"}</button>`;
 
 return `<article class="menu-card ${item.isNew ? "new" : ""} ${bestSellerClass} ${soldOutClass} ${brandClass}" data-menu-id="${escapeHtml(item.id)}">
     ${menuVisual(item)}
@@ -1293,11 +1294,11 @@ function syncMenuControls(activeItems) {
 
 // FITUR PENYIMPANAN KERANJANG (ANTI-REFRESH)
 function saveCartToStorage() {
-  localStorage.setItem('kopiFachrindahCart', JSON.stringify(Array.from(cart.entries())));
+  (window.ADMIN_CATALOG_MODE === true ? sessionStorage : localStorage).setItem(window.ADMIN_CATALOG_MODE === true ? 'kopiFachrindahAdminCart' : 'kopiFachrindahCart', JSON.stringify(Array.from(cart.entries())));
 }
 
 function loadCartFromStorage() {
-  const saved = localStorage.getItem('kopiFachrindahCart');
+  const saved = (window.ADMIN_CATALOG_MODE === true ? sessionStorage : localStorage).getItem(window.ADMIN_CATALOG_MODE === true ? 'kopiFachrindahAdminCart' : 'kopiFachrindahCart');
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -2914,6 +2915,7 @@ async function verifyResellerCredentials(codeValue, phoneValue) {
 }
 
 async function restoreResellerSession() {
+  if (window.ADMIN_CATALOG_MODE === true) return;
   try {
     const credentials = JSON.parse(localStorage.getItem(RESELLER_CREDENTIALS_KEY) || "null");
     if (!credentials?.code || !credentials?.phone) return;
@@ -3184,6 +3186,7 @@ continueShoppingButton.addEventListener("click", () => closeOrderModal());
 // GEMBOK REAL-TIME: Memperbaiki aksi klik tombol "Selesai, Bayar QRIS" saat testing lokal
 // Pada goCheckoutButton
 goCheckoutButton.addEventListener("click", async () => {
+  if (window.ADMIN_CATALOG_MODE === true) return;
   if (goCheckoutButton.disabled) return;
   goCheckoutButton.disabled = true;
   try {
@@ -3240,6 +3243,7 @@ takeawayPlasticInput?.addEventListener("change", () => renderCart());
 
 orderForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (window.ADMIN_CATALOG_MODE === true) return;
   const formData = new FormData(orderForm);
   const submitButton = orderForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
@@ -3423,7 +3427,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // ==========================================
 // REGISTRASI SERVICE WORKER (MESIN PWA)
 // ==========================================
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && window.ADMIN_CATALOG_MODE !== true) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
       .then(registration => {

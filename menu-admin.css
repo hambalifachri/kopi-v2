@@ -1,0 +1,16 @@
+body { margin: 0; }
+[hidden] { display: none !important; }
+.login-panel { max-width: 480px; margin: 40px auto; padding: 24px; }
+.admin-header { gap: 12px; flex-wrap: wrap; }
+.admin-header nav { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.catalog-notice { padding: 14px 20px; background: #fff4df; border-bottom: 1px solid #ead7b5; display: grid; gap: 5px; color: #50351c; }
+.catalog-notice span { font-size: 14px; line-height: 1.5; }
+#catalogStatus:not(:empty) { margin: 14px 20px; }
+#catalogHost { height: calc(100dvh - 172px); min-height: 420px; }
+#catalogHost iframe { display: block; width: 100%; height: 100%; border: 0; background: white; }
+@media (max-width: 600px) {
+  .admin-header { padding: 12px; }
+  .admin-header nav { gap: 10px; font-size: 13px; }
+  .catalog-notice { padding: 12px; }
+  #catalogHost { height: calc(100dvh - 220px); }
+}
