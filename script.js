@@ -323,9 +323,6 @@ const orderReceiptContent = document.querySelector("#orderReceiptContent");
 const continueOrderWhatsapp = document.querySelector("#continueOrderWhatsapp");
 
 const fallbackTestimonialImages = Array.from({ length: 52 }, (_, index) => `assets/ss-wa-${index + 2}.jpg`);
-const PICKUP_START_MINUTES = 8 * 60;
-const PICKUP_END_MINUTES = 23 * 60;
-const PICKUP_INTERVAL_MINUTES = 15;
 const TAKEAWAY_PLASTIC_FEE = 1000;
 const WIFI_PASSWORDS = [
   "TemanKenangan#01", "SelaluSeru@02", "WorkFromKenangan+03", "SahabatSetia=4", "PaduanPas!05",
@@ -359,33 +356,6 @@ function getActiveBrand() {
 
 function getActiveCategories() {
   return getActiveBrand().categories || [];
-}
-
-function formatPickupClock(totalMinutes) {
-  const hours = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
-  const minutes = String(totalMinutes % 60).padStart(2, "0");
-  return `${hours}:${minutes}`;
-}
-
-function populatePickupSelect(select) {
-  if (!select) return;
-  const currentValue = select.value;
-  // Tambahkan opsi "Sekarang" di paling atas
-  select.innerHTML = '<option value="Sekarang">Sekarang (Segera)</option>' + 
-                     '<option value="">-- Atau pilih jam --</option>';
-
-  for (let minutes = PICKUP_START_MINUTES; minutes <= PICKUP_END_MINUTES; minutes += PICKUP_INTERVAL_MINUTES) {
-    const label = formatPickupClock(minutes);
-    const option = document.createElement("option");
-    option.value = label;
-    option.textContent = label;
-    select.appendChild(option);
-  }
-  // ... (tetap simpan value sebelumnya jika ada)
-}
-
-function populatePickupTimeOptions() {
-  document.querySelectorAll('select[name="pickupTime"]').forEach(populatePickupSelect);
 }
 
 function getTodayWifiPassword() {
@@ -545,8 +515,6 @@ function syncCheckoutOutletField() {
   const field = document.getElementById("modalCustomerAddress");
   const manualTools = document.getElementById("manualOutletTools");
   const takeawayOption = document.getElementById("kopkenTakeawayOption");
-  const pickupTimeField = document.getElementById("pickupTimeField");
-  const pickupTimeSelect = document.getElementById("modalPickupTime");
   const orderBrandId = getCartBrandId() || activeBrandId;
   syncCheckoutNameFields(orderBrandId);
   if (!field) return;
@@ -557,11 +525,6 @@ function syncCheckoutOutletField() {
   field.setAttribute("aria-readonly", String(field.readOnly));
   if (hasOutlet) field.value = outletName;
   if (manualTools) manualTools.hidden = Boolean(hasOutlet);
-  if (pickupTimeField) pickupTimeField.hidden = orderBrandId !== "kopi-kenangan";
-  if (pickupTimeSelect) {
-    pickupTimeSelect.required = orderBrandId === "kopi-kenangan";
-    if (orderBrandId !== "kopi-kenangan") pickupTimeSelect.value = "Sekarang";
-  }
   if (takeawayOption) {
     takeawayOption.hidden = orderBrandId !== "kopi-kenangan";
     if (takeawayOption.hidden) {
@@ -1798,7 +1761,7 @@ async function createOrderRecord(formData) {
       phone: "",
       email: customerEmail,
       address: getSelectedKopkenOutletSnapshot()?.name || String(formData.get("customerAddress")).trim(),
-      pickupTime: String(formData.get("pickupTime") || "").trim(),
+      pickupTime: "Sekarang",
     },
     contactMethod,
     note: [
@@ -2555,7 +2518,7 @@ function buildWhatsappMessage(formData, savedOrder) {
     ? `Email: ${savedOrder.customer.email}`
     : "Via chat WhatsApp";
   messageLines.splice(5, 0, `*Kontak Customer:* ${customerContact}`);
-  messageLines.splice(6, 0, `*Jam Pickup:* ${formData.get("pickupTime") || "-"}`);
+  messageLines.splice(6, 0, `*Jam Pickup:* ${savedOrder.customer.pickupTime || "-"}`);
   if (isKopken) {
     const takeawayText = takeawayPlasticFee > 0 ? `Ya (+${rupiah.format(takeawayPlasticFee)})` : "Tidak";
     messageLines.splice(7, 0, `*Plastik Take Away:* ${takeawayText}`);
@@ -3367,7 +3330,6 @@ backToTop.addEventListener("click", () => {
   }
 });
 
-populatePickupTimeOptions();
 renderTestimonials();
 renderMenu();
 renderCart();
@@ -3560,12 +3522,10 @@ if (iosInstallModal) {
 const biodataFieldIds = [
   "modalCustomerName", 
   "modalCustomerEmail",
-  "modalPickupTime",
   "searchCityInput", 
   "modalCustomerAddress", 
   // Backup untuk form halaman utama (jika ada)
   "customerName", 
-  "pickupTime",
   "customerAddress"
 ];
 function saveCustomerIdentity(name) {

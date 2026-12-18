@@ -1,13 +1,13 @@
-const CACHE_NAME = 'fachrindah-pwa-v82-fore-name';
+const CACHE_NAME = 'fachrindah-pwa-v83-kopken-pickup-now';
 const urlsToCache = [
   './',
   './index.html',
   './styles.css?v=20261113-outlet-status',
   './menu-data.js?v=20261218-kopken-prices',
-  './script.js?v=20261218-fore-name',
+  './script.js?v=20261218-kopken-pickup-now',
   './assets/js/payment-qris.js?v=20261106-1',
   './assets/js/api.js?v=20261218-kopken-prices',
-  './assets/js/order-queue.js?v=20261029-queue-confirm',
+  './assets/js/order-queue.js?v=20261218-kopken-pickup-now',
   './assets/js/best-sellers.js?v=20261030-1',
   './assets/data/best-sellers.json?v=20261030',
   './assets/qris-kopi-fachrindah.jpeg?v=20260728',
