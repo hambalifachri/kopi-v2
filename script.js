@@ -3606,9 +3606,9 @@ function getServiceFee() {
   const hasBundling = [...cart.values()].some(item => item.group && item.group.includes("promo"));
   
   // Jika brand Kopi Kenangan, pesan < 2 item, TIDAK ADA BUNDLING, dan keranjang tidak kosong
-  // Maka baru dikenakan biaya 3000
+  // Biaya layanan berlaku satu kali untuk pesanan satu item.
   if (isKopken && totalQty > 0 && totalQty < 2 && !hasBundling) {
-    return 3000;
+    return 3500;
   }
   return 0;
 }

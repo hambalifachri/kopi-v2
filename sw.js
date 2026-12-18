@@ -1,10 +1,10 @@
-const CACHE_NAME = 'fachrindah-pwa-v79-kopken-prices';
+const CACHE_NAME = 'fachrindah-pwa-v80-service-fee';
 const urlsToCache = [
   './',
   './index.html',
   './styles.css?v=20261113-outlet-status',
   './menu-data.js?v=20261218-kopken-prices',
-  './script.js?v=20261214-admin-order',
+  './script.js?v=20261218-service-fee',
   './assets/js/payment-qris.js?v=20261106-1',
   './assets/js/api.js?v=20261218-kopken-prices',
   './assets/js/order-queue.js?v=20261029-queue-confirm',
