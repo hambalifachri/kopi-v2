@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {normalizeMenu, normalizeOutlets, skuSizing, readCatalog} from '../server/kopienakeuun-catalog.js';
 const product={product_code:'7833007000',name:'Kopi Kenangan Mantan',image:'https://cdn.kopikenangan.com/photo',orig_price:22000,price:22000,skus:[],sold_out:false};
 const raw={ok:true,account_id:321,store_code:'KK.TEST',groups:[{group_name:'Coffee',products:[product]}]};
 const normalized=normalizeMenu(raw,'KK.TEST');
 assert.equal(normalized.payload.data.menu_groups[0].menu_products[0].outlet_regular_price,22000);
-assert.equal(Math.round(normalized.payload.data.menu_groups[0].menu_products[0].outlet_regular_price/2)+3500,14500);
+const pricing = readFileSync(new URL('../assets/js/api.js', import.meta.url), 'utf8')
+  .match(/function getApiProductPrice\(item, localItem\) \{[\s\S]*?\n\}/)[0];
+const getApiProductPrice = runInNewContext(`(${pricing})`, {
+  firstNumber: (...values) => values.map(Number).find(value => value > 0),
+});
+assert.equal(getApiProductPrice({price: 22000}, {}), 15500);
+assert.equal(getApiProductPrice({orig_price: 19000}, {}), 14000);
+assert.equal(getApiProductPrice({}, {price: 14000}), 14000, 'do not increase the local price twice');
 assert.equal(normalized.payload.data.menu_groups[0].menu_products[0].image,product.image);
 assert.equal(JSON.stringify(normalized).includes('account_id'),false);
 assert.throws(()=>normalizeMenu(raw,'OTHER'),/outlet/);

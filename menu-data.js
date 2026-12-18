@@ -193,6 +193,7 @@ const BRANDS_DATA = [
   },
 ];
 
+const KOPKEN_PRICE_INCREASE = 1000;
 const MENU_ITEMS_DATA = [
 
 // ==========================================
@@ -2205,6 +2206,14 @@ const MENU_ITEMS_DATA = [
     price: 24000,
   },
 ];
+
+// Apply the same increase to catalogue prices used when the outlet omits a price.
+for (const item of MENU_ITEMS_DATA) {
+  if ((item.brand || "kopi-kenangan") !== "kopi-kenangan") continue;
+  for (const key of ["price", "largePrice", "jumboPrice"]) {
+    if (Number.isFinite(item[key]) && item[key] > 0) item[key] += KOPKEN_PRICE_INCREASE;
+  }
+}
 
 const PRODUCT_IMAGES_DATA = {
   "og-thai-tea": "menu_1.jpg",

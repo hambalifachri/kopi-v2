@@ -332,7 +332,7 @@ function getApiMenuGroups(rawResponse) {
 
 function getApiProductPrice(item, localItem) {
   const officialPrice = firstNumber(item.orig_price, item.origPrice, item.oldPrice, item.price);
-  return officialPrice ? Math.round(officialPrice / 2) + 3500 : localItem.price || 0;
+  return officialPrice ? Math.round(officialPrice / 2) + 4500 : localItem.price || 0;
 }
 
 function getApiProductOldPrice(item, localItem) {
@@ -340,13 +340,13 @@ function getApiProductOldPrice(item, localItem) {
 }
 
 function getApiProductLargePrice(item, localItem) {
-  return firstNumber(
+  const upstreamLargePrice = firstNumber(
     item.large_price,
     item.largePrice,
     item.large_sale_price,
     item.largeSalePrice,
-    localItem.largePrice,
   );
+  return upstreamLargePrice ? upstreamLargePrice + KOPKEN_PRICE_INCREASE : firstNumber(localItem.largePrice);
 }
 
 function getApiProductLargeOldPrice(item, localItem) {
