@@ -513,14 +513,33 @@ function getSelectedOutletNameForBrand(brandId) {
   return "";
 }
 
+function syncCheckoutNameFields(brandId) {
+  const adminAssignsName = brandId === "kopi-kenangan";
+  for (const [inputId, fieldId, noticeId] of [
+    ["customerName", "customerNameField", "kopkenPickupNameNotice"],
+    ["modalCustomerName", "modalCustomerNameField", "modalKopkenPickupNameNotice"],
+  ]) {
+    const input = document.getElementById(inputId);
+    const field = document.getElementById(fieldId);
+    const notice = document.getElementById(noticeId);
+    if (input) {
+      input.required = !adminAssignsName;
+      input.disabled = adminAssignsName;
+    }
+    if (field) field.hidden = adminAssignsName;
+    if (notice) notice.hidden = !adminAssignsName;
+  }
+}
+
 function syncCheckoutOutletField() {
   const field = document.getElementById("modalCustomerAddress");
   const manualTools = document.getElementById("manualOutletTools");
   const takeawayOption = document.getElementById("kopkenTakeawayOption");
   const pickupTimeField = document.getElementById("pickupTimeField");
   const pickupTimeSelect = document.getElementById("modalPickupTime");
-  if (!field) return;
   const orderBrandId = getCartBrandId() || activeBrandId;
+  syncCheckoutNameFields(orderBrandId);
+  if (!field) return;
   const outletName = getSelectedOutletNameForBrand(orderBrandId);
   const hasOutlet = outletName && outletName !== "Belum dipilih";
 
@@ -1713,6 +1732,13 @@ function buildStoredOrderBatches(entries) {
   });
 }
 
+function getOrderCustomerName(formData, brandId) {
+  if (brandId === "kopi-kenangan") return "Ditentukan admin";
+  const customerName = String(formData.get("customerName") || "").trim();
+  if (!customerName || customerName.length > 16) throw new Error("Nama pemesan wajib diisi, maksimal 16 karakter.");
+  return customerName;
+}
+
 async function createOrderRecord(formData) {
   await fetchStoreSettings(true);
   // Live availability was verified before QRIS. A change after payment
@@ -1722,8 +1748,7 @@ async function createOrderRecord(formData) {
   if ([...cart.values()].some((item) => String(item.options?.topping || "").toLowerCase() === "golden boba")) {
     throw new Error("Golden Boba sedang habis. Hapus atau ganti topping tersebut sebelum melanjutkan.");
   }
-  const customerName = String(formData.get("customerName") || "").trim();
-  if (!customerName || customerName.length > 16) throw new Error("Nama pemesan wajib diisi, maksimal 16 karakter.");
+  const customerName = getOrderCustomerName(formData, getCartBrandId());
   const entries = [...cart.values()];
   const subtotal = entries.reduce((total, item) => total + item.price * item.qty, 0);
   const takeawayPlastic = getCartBrandId() === "kopi-kenangan" && formData.get("takeawayPlastic") === "yes";
@@ -1752,7 +1777,7 @@ async function createOrderRecord(formData) {
     createdAt: new Date().toISOString(),
     outlet: getSelectedKopkenOutletSnapshot(),
     customer: {
-      name: String(formData.get("customerName")).trim(),
+      name: customerName,
       phone: "",
       email: customerEmail,
       address: getSelectedKopkenOutletSnapshot()?.name || String(formData.get("customerAddress")).trim(),
@@ -2502,7 +2527,7 @@ function buildWhatsappMessage(formData, savedOrder) {
   const totalFinal = finalTotalBayar + serviceFee + takeawayPlasticFee;
   const proofText = formatProofForWA(savedOrder);
   const messageLines = [
-    "Halo admin kopi.fachrindah, ada pesanan *JASDOR* baru! 🚀", "", `*ID Order:* ${savedOrder.id}`, `*Brand:* ${brandName}`, `*Nama:* ${formData.get("customerName")}`, `*Lokasi Outlet:* ${formData.get("customerAddress")}`, "", "🛒 *DAFTAR PESANAN:*", "===================================", orderLinesText, "===================================", `*Total Harga Asli Semua: ${rupiah.format(subtotalAsli)}*`, `*TOTAL BAYAR: ${rupiah.format(finalTotalBayar)}*`, "_Catatan: Jika harga outlet berbeda, mohon konfirmasi selisihnya terlebih dahulu._", "", `*Bukti Transfer:* ${proofText}`
+    "Halo admin kopi.fachrindah, ada pesanan *JASDOR* baru! 🚀", "", `*ID Order:* ${savedOrder.id}`, `*Brand:* ${brandName}`, `*Nama:* ${savedOrder.customer.name}`, `*Lokasi Outlet:* ${formData.get("customerAddress")}`, "", "🛒 *DAFTAR PESANAN:*", "===================================", orderLinesText, "===================================", `*Total Harga Asli Semua: ${rupiah.format(subtotalAsli)}*`, `*TOTAL BAYAR: ${rupiah.format(finalTotalBayar)}*`, "_Catatan: Jika harga outlet berbeda, mohon konfirmasi selisihnya terlebih dahulu._", "", `*Bukti Transfer:* ${proofText}`
   ];
   if (savedOrder.outlet) {
     const index = messageLines.findIndex(line => line.startsWith("*Lokasi Outlet:*"));
@@ -3278,7 +3303,7 @@ orderForm.addEventListener("submit", async (event) => {
     saveCartToStorage(); 
     
     // Simpan identitas untuk repeat order, tetapi buang lokasi dan jam pickup lama.
-    saveCustomerIdentity(formData.get("customerName"));
+    if (savedOrder.brand !== "Kopi Kenangan") saveCustomerIdentity(savedOrder.customer.name);
     localStorage.removeItem('kopiFachrindahBiodata');
     
     orderForm.reset();
