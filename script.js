@@ -515,6 +515,7 @@ function getSelectedOutletNameForBrand(brandId) {
 
 function syncCheckoutNameFields(brandId) {
   const adminAssignsName = brandId === "kopi-kenangan";
+  const isFore = brandId === "fore";
   for (const [inputId, fieldId, noticeId] of [
     ["customerName", "customerNameField", "kopkenPickupNameNotice"],
     ["modalCustomerName", "modalCustomerNameField", "modalKopkenPickupNameNotice"],
@@ -525,6 +526,15 @@ function syncCheckoutNameFields(brandId) {
     if (input) {
       input.required = !adminAssignsName;
       input.disabled = adminAssignsName;
+      input.maxLength = isFore ? 13 : 16;
+      input.placeholder = isFore ? "Nama (maks. 13 huruf)" : "Nama kamu";
+      if (isFore) {
+        input.pattern = "\\p{L}{1,13}";
+        input.title = "Isi 1 sampai 13 huruf saja.";
+      } else {
+        input.removeAttribute("pattern");
+        input.removeAttribute("title");
+      }
     }
     if (field) field.hidden = adminAssignsName;
     if (notice) notice.hidden = !adminAssignsName;
@@ -1734,7 +1744,14 @@ function buildStoredOrderBatches(entries) {
 
 function getOrderCustomerName(formData, brandId) {
   if (brandId === "kopi-kenangan") return "Ditentukan admin";
-  const customerName = String(formData.get("customerName") || "").trim();
+  const enteredName = String(formData.get("customerName") || "");
+  if (brandId === "fore") {
+    if (enteredName.length > 13 || !/^\p{L}+$/u.test(enteredName)) {
+      throw new Error("Nama Fore wajib diisi dengan 1 sampai 13 huruf saja.");
+    }
+    return enteredName;
+  }
+  const customerName = enteredName.trim();
   if (!customerName || customerName.length > 16) throw new Error("Nama pemesan wajib diisi, maksimal 16 karakter.");
   return customerName;
 }
@@ -3315,7 +3332,7 @@ orderForm.addEventListener("submit", async (event) => {
   } catch (error) { 
     console.error("Gagal menyiapkan order:", error);
     const reason = String(error?.message || "");
-    const knownValidation = ["Aturan pesanan", "Pemeriksaan aturan pesanan", "Pesanan belum berhasil disimpan", "Pesanan Kopi Kenangan", "Nama pemesan wajib diisi", "Golden Boba sedang habis", "Harga asli satu item harus"];
+    const knownValidation = ["Aturan pesanan", "Pemeriksaan aturan pesanan", "Pesanan belum berhasil disimpan", "Pesanan Kopi Kenangan", "Nama pemesan wajib diisi", "Nama Fore wajib diisi", "Golden Boba sedang habis", "Harga asli satu item harus"];
     alert(knownValidation.some(prefix => reason.startsWith(prefix))
       ? reason
       : "Gagal menyiapkan order. Kirim tangkapan layar beserta menu, ukuran, dan topping ke admin. Jangan ulang pembayaran.");
