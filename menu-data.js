@@ -2213,6 +2213,7 @@ for (const item of MENU_ITEMS_DATA) {
   for (const key of ["price", "largePrice", "jumboPrice"]) {
     if (Number.isFinite(item[key]) && item[key] > 0) item[key] += KOPKEN_PRICE_INCREASE;
   }
+  if (Number(item.oldPrice) === 9000) item.price = 8000;
 }
 
 const PRODUCT_IMAGES_DATA = {

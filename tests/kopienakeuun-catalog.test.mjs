@@ -13,6 +13,8 @@ const getApiProductPrice = runInNewContext(`(${pricing})`, {
 });
 assert.equal(getApiProductPrice({price: 22000}, {}), 15500);
 assert.equal(getApiProductPrice({orig_price: 19000}, {}), 14000);
+assert.equal(getApiProductPrice({orig_price: 9000}, {}), 8000);
+assert.equal(getApiProductPrice({price: 10000}, {}), 9500);
 assert.equal(getApiProductPrice({}, {price: 14000}), 14000, 'do not increase the local price twice');
 assert.equal(normalized.payload.data.menu_groups[0].menu_products[0].image,product.image);
 assert.equal(JSON.stringify(normalized).includes('account_id'),false);
