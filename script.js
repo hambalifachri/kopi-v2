@@ -1750,7 +1750,7 @@ function getAvailablePickupTimes(now = new Date(), zone = getPickupTimeZone()) {
   const parts = new Intl.DateTimeFormat('en-GB', {timeZone:zone.id,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
   const minutes = Number(parts.find(p => p.type === 'hour').value) * 60 + Number(parts.find(p => p.type === 'minute').value);
   const times = [];
-  for (let slot = 360; slot <= 1410; slot += 30) {
+  for (let slot = 360; slot <= 1410; slot += 15) {
     if (slot <= minutes + 30) continue;
     times.push(String(Math.floor(slot / 60)).padStart(2,'0') + ':' + String(slot % 60).padStart(2,'0'));
   }

@@ -3,9 +3,9 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../script.js')
 const start=source.indexOf('function getPickupTimeZone('), end=source.indexOf('function refreshPickupTimeOptions',start);
 const ctx={Intl,Date,getCartBrandId:()=>'kopi-kenangan',getKopiKenanganOutletState:()=>({})};vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
 const slots=time=>Array.from(ctx.getAvailablePickupTimes(new Date(time)));
-assert.equal(slots('2026-12-20T11:00:00Z')[0],'19:00');
+assert.equal(slots('2026-12-20T11:00:00Z')[0],'18:45');
 assert.equal(slots('2026-12-20T10:59:00Z')[0],'18:30');
-assert.equal(slots('2026-12-20T11:01:00Z')[0],'19:00');
+assert.equal(slots('2026-12-20T11:01:00Z')[0],'18:45');
 assert.deepEqual(slots('2026-12-20T16:00:00Z'),[]);
 assert.equal(slots('2026-12-20T17:00:00Z')[0],'06:00');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
@@ -13,5 +13,7 @@ assert.equal((html.match(/<option value="Sekarang">Sekarang<\/option>/g)||[]).le
 console.log('Pickup WIB boundaries and Sekarang choices passed');
 
 for(const [city,label] of [['Makassar','WITA'],['Denpasar Bali','WITA'],['Balikpapan','WITA'],['Jayapura Papua','WIT'],['Ambon','WIT'],['Pontianak Kalimantan Barat','WIB'],['Palangka Raya','WIB'],['Jakarta','WIB']])assert.equal(ctx.getPickupTimeZone({address:city}).label,label);
-assert.equal(ctx.getAvailablePickupTimes(new Date('2026-12-20T10:00:00Z'),ctx.getPickupTimeZone({address:'Makassar'}))[0],'19:00');
-assert.equal(ctx.getAvailablePickupTimes(new Date('2026-12-20T10:00:00Z'),ctx.getPickupTimeZone({address:'Jayapura'}))[0],'20:00');
+assert.equal(ctx.getAvailablePickupTimes(new Date('2026-12-20T10:00:00Z'),ctx.getPickupTimeZone({address:'Makassar'}))[0],'18:45');
+assert.equal(ctx.getAvailablePickupTimes(new Date('2026-12-20T10:00:00Z'),ctx.getPickupTimeZone({address:'Jayapura'}))[0],'19:45');
+
+assert.deepEqual(slots('2026-12-20T11:00:00Z').slice(0,4),['18:45','19:00','19:15','19:30']);
