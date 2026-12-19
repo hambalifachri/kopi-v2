@@ -174,6 +174,17 @@ async function readOutletStockSizing(code, productId) {
   return { outletCode: code, productId, source: SOURCE, largeAvailable: true, largeSurcharge: large - regular };
 }
 
+export function readVerifiedStockSizing(catalog, stock, code, productId) {
+  if (catalog.outletCode !== code) throw new Error('Outlet ukuran tidak cocok');
+  const product = catalog.payload?.data?.menu_groups?.flatMap(group => group.menu_products || [])
+    .find(item => String(item.id) === productId);
+  const matches = stock.filter(row => String(row.product_code) === productId);
+  const regular = Number(matches[0]?.regular_price), large = Number(matches[0]?.large_price);
+  if (!product || matches.length !== 1 || regular <= 0 || regular !== Number(product.outlet_regular_price) ||
+      !Number.isFinite(large) || large <= regular) throw new Error('Harga ukuran outlet belum cocok');
+  return {outletCode: code, productId, source: 'catalog-provider', largeAvailable: true, largeSurcharge: large - regular};
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method tidak didukung' });
@@ -181,7 +192,19 @@ export default async function handler(req, res) {
   if (!['outlets', 'live-menu', 'status', 'size-options'].includes(params.get('action'))) return res.status(400).json({ error: 'Action tidak valid' });
   if (hasOwnCatalogKey() && ['outlets', 'live-menu', 'size-options'].includes(params.get('action'))) {
     try { return res.status(200).json(await readOwnCatalog(params)); }
-    catch { /* Keep the existing catalogue and verified sizing fallback available. */ }
+    catch {
+      if (params.get('action') === 'size-options') {
+        try {
+          const code = params.get('outletCode'), productId = params.get('productId');
+          const [catalog, stock] = await Promise.all([
+            readOwnCatalog(new URLSearchParams({action: 'live-menu', outletCode: code})),
+            rows('store_menus', {select: 'product_code,regular_price,large_price', store_code: 'eq.' + code,
+              product_code: 'eq.' + productId, limit: '2'}),
+          ]);
+          return res.status(200).json(readVerifiedStockSizing(catalog, stock, code, productId));
+        } catch { /* Continue with the other size sources. */ }
+      }
+    }
   }
   try { return res.status(200).json(await primary(params)); }
   catch {

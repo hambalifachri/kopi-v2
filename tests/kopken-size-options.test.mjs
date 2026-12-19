@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import handler, { readLargeSizing } from '../api/kopken.js';
+import handler, { readLargeSizing, readVerifiedStockSizing } from '../api/kopken.js';
 
 let detail;
 let savedCatalog;
@@ -74,3 +74,10 @@ outletStock[0].regular_price = 24000;
 await handler(stockRequest, fallbackResult);
 assert.equal(fallbackResult.code, 503);
 console.log('12 size API regression cases passed');
+
+const ownMenu = {outletCode:'KOKAS',payload:{data:{menu_groups:[{menu_products:[{id:'7833007000',outlet_regular_price:24000}]}]}}};
+const ownStock = [{product_code:'7833007000',regular_price:24000,large_price:31000}];
+assert.equal(readVerifiedStockSizing(ownMenu,ownStock,'KOKAS','7833007000').largeSurcharge,7000);
+assert.throws(()=>readVerifiedStockSizing(ownMenu,[{...ownStock[0],regular_price:19000}],'KOKAS','7833007000'));
+assert.throws(()=>readVerifiedStockSizing(ownMenu,ownStock,'OTHER','7833007000'));
+assert.throws(()=>readVerifiedStockSizing(ownMenu,[{...ownStock[0],large_price:null}],'KOKAS','7833007000'));
