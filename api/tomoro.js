@@ -29,7 +29,7 @@ async function sharedMenu(request) {
     select: 'menu,menu_updated_at',
     menu: 'not.is.null',
     order: 'menu_updated_at.desc.nullslast,store_code.asc',
-    limit: '30',
+    limit: '1',
   });
   const headers = { Accept: 'application/json' };
   for (const name of ['apikey', 'authorization']) {
@@ -73,6 +73,29 @@ export default async function handler(req, res) {
     }
     return res.status(400).json({ error: 'Action tidak valid' });
   } catch {
+    if (action === 'tomoro-outlets') {
+      try {
+        const keyword = (params.get('keyword') || '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').trim().slice(0, 100);
+        if (keyword.length < 3) return res.status(200).json({ source: 'tomoro-cache', outlets: [] });
+        const query = new URLSearchParams({
+          select: 'store_code,store_name,store_address',
+          or: `(store_name.ilike.*${keyword}*,store_address.ilike.*${keyword}*)`,
+          order: 'store_name.asc', limit: '15',
+        });
+        const headers = { Accept: 'application/json' };
+        for (const name of ['apikey', 'authorization']) {
+          if (typeof req.headers?.[name] === 'string') headers[name] = req.headers[name];
+        }
+        const response = await fetch(CATALOG + '?' + query, { headers, signal: AbortSignal.timeout(5000) });
+        if (!response.ok) throw Error('Katalog Tomoro belum tersedia');
+        const cached = await response.json();
+        if (!Array.isArray(cached)) throw Error('Katalog Tomoro tidak valid');
+        const outlets = cached.map(outlet => ({
+          storeCode: outlet.store_code, storeName: outlet.store_name, storeAddress: outlet.store_address, isOpen: null,
+        })).filter(outlet => !isAirportOutlet({ name: outlet.storeName, address: outlet.storeAddress }));
+        return res.status(200).json({ source: 'tomoro-cache', outlets });
+      } catch { /* Preserve an explicit failure when both sources are unavailable. */ }
+    }
     return res.status(503).json({ error: 'Outlet atau menu Tomoro sementara belum bisa diperiksa.' });
   }
 }
