@@ -1726,6 +1726,39 @@ function getOrderCustomerName(formData, brandId) {
   return customerName;
 }
 
+function getAvailablePickupTimes(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+  const minutes = Number(parts.find(p => p.type === 'hour').value) * 60 + Number(parts.find(p => p.type === 'minute').value);
+  const times = [];
+  for (let slot = 360; slot <= 1410; slot += 30) {
+    if (slot <= minutes + 30) continue;
+    times.push(String(Math.floor(slot / 60)).padStart(2,'0') + ':' + String(slot % 60).padStart(2,'0'));
+  }
+  return times;
+}
+
+function refreshPickupTimeOptions() {
+  const times = getAvailablePickupTimes();
+  document.querySelectorAll('select[name="pickupTime"]').forEach(select => {
+    const selected = select.value || 'Sekarang';
+    select.replaceChildren(new Option('Sekarang', 'Sekarang'), ...times.map(time => new Option(time + ' WIB', time)));
+    if (selected !== 'Sekarang' && !times.includes(selected)) {
+      const expired = new Option('Jadwal sudah lewat, pilih kembali', '', true, true);
+      expired.disabled = true;
+      select.prepend(expired);
+    } else select.value = selected;
+  });
+}
+
+function getOrderPickupTime(formData) {
+  const time = String(formData.get('pickupTime') || '');
+  if (time !== 'Sekarang' && !getAvailablePickupTimes().includes(time)) {
+    refreshPickupTimeOptions();
+    throw new Error('Jadwal pickup sudah tidak tersedia. Pilih waktu pickup kembali.');
+  }
+  return time;
+}
+
 async function createOrderRecord(formData) {
   await fetchStoreSettings(true);
   // Live availability was verified before QRIS. A change after payment
@@ -1736,6 +1769,7 @@ async function createOrderRecord(formData) {
     throw new Error("Golden Boba sedang habis. Hapus atau ganti topping tersebut sebelum melanjutkan.");
   }
   const customerName = getOrderCustomerName(formData, getCartBrandId());
+  const pickupTime = getOrderPickupTime(formData);
   const entries = [...cart.values()];
   const subtotal = entries.reduce((total, item) => total + item.price * item.qty, 0);
   const takeawayPlastic = getCartBrandId() === "kopi-kenangan" && formData.get("takeawayPlastic") === "yes";
@@ -1768,7 +1802,7 @@ async function createOrderRecord(formData) {
       phone: "",
       email: customerEmail,
       address: getSelectedKopkenOutletSnapshot()?.name || String(formData.get("customerAddress")).trim(),
-      pickupTime: "Sekarang",
+      pickupTime,
     },
     contactMethod,
     note: [
@@ -3652,3 +3686,8 @@ function updatePromoLabelVisibility() {
     promoLabel.style.display = 'none'; // Benar-benar hilang dari layout
   }
 }
+
+refreshPickupTimeOptions();
+window.setInterval(refreshPickupTimeOptions, 30000);
+window.addEventListener("focus", refreshPickupTimeOptions);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshPickupTimeOptions(); });

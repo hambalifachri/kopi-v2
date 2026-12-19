@@ -292,7 +292,7 @@
             </div>
           </div>
           <p id="kopkenPickupNameNotice" class="proof-help" hidden>Nama pickup dipilih secara acak oleh admin. Cek namanya di screenshot pesanan yang kami kirim lewat WhatsApp.</p>
-          <input type="hidden" name="pickupTime" value="Sekarang" />
+          <label>Waktu pickup (WIB)<select name="pickupTime" required><option value="Sekarang">Sekarang</option></select></label>
           <label>
             Lokasi outlet
             <textarea id="customerAddress" name="customerAddress" rows="3" placeholder="Contoh: Kopi Kenangan Grand Indonesia" required></textarea>
@@ -423,7 +423,7 @@
                 Email
                 <input id="modalCustomerEmail" name="customerEmail" type="email" placeholder="nama@perusahaan.com" />
               </label>
-              <input type="hidden" name="pickupTime" value="Sekarang" />
+              <label>Waktu pickup (WIB)<select name="pickupTime" required><option value="Sekarang">Sekarang</option></select></label>
               <fieldset class="takeaway-option" id="kopkenTakeawayOption" hidden>
                 <legend>Plastik take away</legend>
                 <label class="takeaway-check">
@@ -519,7 +519,7 @@
           <li><span>5</span><div><strong>Buka keranjang</strong><p>Tekan tombol Cart atau tombol keranjang yang muncul di bawah layar.</p></div></li>
           <li><span>6</span><div><strong>Periksa total</strong><p>Pastikan menu, jumlah, biaya layanan, dan total bayar sudah benar.</p></div></li>
           <li><span>7</span><div><strong>Bayar dengan QRIS</strong><p>Tekan <b>Selesai, Bayar QRIS</b>, lalu scan QRIS sesuai total.</p></div></li>
-          <li><span>8</span><div><strong>Isi data pesanan</strong><p>Lengkapi data yang diminta. Kopi Kenangan hanya melayani pickup sekarang. Tunggu konfirmasi pesanan siap dari admin sebelum datang ke outlet. Nama pickup tertera di screenshot yang dikirim lewat WhatsApp.</p></div></li>
+          <li><span>8</span><div><strong>Isi data pesanan</strong><p>Lengkapi data yang diminta. Pilih pickup sekarang atau jadwal yang tersedia dalam WIB. Tunggu konfirmasi pesanan siap dari admin sebelum datang ke outlet. Nama pickup tertera di screenshot yang dikirim lewat WhatsApp.</p></div></li>
           <li><span>9</span><div><strong>Upload bukti pembayaran</strong><p>Pilih foto bukti QRIS dari galeri handphone.</p></div></li>
           <li><span>10</span><div><strong>Kirim pesanan</strong><p>Tekan <b>Simpan Order &amp; Notifikasi WhatsApp</b>, lalu tunggu konfirmasi admin.</p></div></li>
         </ol>
@@ -624,10 +624,10 @@
     <script src="gallery-images.js"></script>
     <script src="menu-data.js?v=20261219-price-9000"></script>
     <script src="assets/js/api.js?v=20261219-no-bundles"></script>
-    <script src="script.js?v=20261219-voucher70"></script>
+    <script src="script.js?v=20261220-pickup"></script>
     <script src="assets/js/payment-qris.js?v=20261106-1"></script>
     <script src="assets/js/best-sellers.js?v=20261030-1"></script>
-    <script src="assets/js/order-queue.js?v=20261219-project"></script>
+    <script src="assets/js/order-queue.js?v=20261220-pickup"></script>
     <script src="assets/js/mobile-dialogs.js?v=20261015-1"></script>
   </body>
 </html>

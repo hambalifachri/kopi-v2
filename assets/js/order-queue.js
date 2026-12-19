@@ -6,7 +6,7 @@
   let loading = false;
   let pending = null;
   let accepted = null;
-  const pickupNotice = "Proses pesanan sedang lebih lama dari biasanya. Mohon bersabar dan tunggu konfirmasi admin sebelum datang ke outlet. Pickup hanya untuk pesanan sekarang.";
+  const pickupNotice = "Proses pesanan sedang lebih lama dari biasanya. Mohon bersabar dan tunggu konfirmasi admin sebelum datang ke outlet. Jadwal pickup mengikuti pilihan pada pesanan.";
 
   function cartBatchCount() {
     try {
