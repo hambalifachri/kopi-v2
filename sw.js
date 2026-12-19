@@ -1,11 +1,11 @@
-const CACHE_NAME = 'fachrindah-pwa-v89-pickup';
+const CACHE_NAME = 'fachrindah-pwa-v90-outlet-zone';
 const urlsToCache = [
   './',
   './index.html',
   './supabase-config.js?v=20261219-project',
   './styles.css?v=20261113-outlet-status',
   './menu-data.js?v=20261219-price-9000',
-  './script.js?v=20261220-pickup',
+  './script.js?v=20261220-outlet-zone',
   './assets/js/payment-qris.js?v=20261106-1',
   './assets/js/api.js?v=20261219-no-bundles',
   './assets/js/order-queue.js?v=20261219-project',

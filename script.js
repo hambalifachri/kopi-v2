@@ -517,6 +517,7 @@ function syncCheckoutOutletField() {
   const takeawayOption = document.getElementById("kopkenTakeawayOption");
   const orderBrandId = getCartBrandId() || activeBrandId;
   syncCheckoutNameFields(orderBrandId);
+  refreshPickupTimeOptions();
   if (!field) return;
   const outletName = getSelectedOutletNameForBrand(orderBrandId);
   const hasOutlet = outletName && outletName !== "Belum dipilih";
@@ -1726,8 +1727,27 @@ function getOrderCustomerName(formData, brandId) {
   return customerName;
 }
 
-function getAvailablePickupTimes(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+function getPickupTimeZone(outlet = null) {
+  if (!outlet) {
+    const brand = getCartBrandId() || activeBrandId;
+    outlet = brand === 'kopi-kenangan' ? getKopiKenanganOutletState() : window.brandOutletStates?.[brand];
+  }
+  const explicit = String(outlet?.timeZone || outlet?.timezone || '');
+  if (['Asia/Jakarta','Asia/Pontianak'].includes(explicit)) return {id:explicit,label:'WIB'};
+  if (['Asia/Makassar','Asia/Ujung_Pandang'].includes(explicit)) return {id:'Asia/Makassar',label:'WITA'};
+  if (explicit === 'Asia/Jayapura') return {id:explicit,label:'WIT'};
+  const address = String(outlet?.outletAddress || outlet?.address || outlet?.city || '');
+  const name = String(outlet?.outletName || outlet?.name || '');
+  for (const text of [address, name]) {
+    if (/\b(jakarta|bekasi|depok|bogor|tangerang|bandung|surabaya|semarang|yogyakarta|jawa|sumatera|sumatra|medan|palembang|lampung|pontianak|singkawang|kalimantan barat|palangkaraya|palangka raya|kalimantan tengah)\b/i.test(text)) return {id:'Asia/Jakarta',label:'WIB'};
+    if (/\b(papua|jayapura|sorong|manokwari|timika|merauke|nabire|biak|maluku|ambon|ternate|tidore)\b/i.test(text)) return {id:'Asia/Jayapura',label:'WIT'};
+    if (/\b(bali|denpasar|badung|gianyar|tabanan|buleleng|singaraja|lombok|mataram|sumbawa|bima|nusa tenggara|kupang|flores|sulawesi|makassar|gowa|maros|parepare|palu|kendari|manado|bitung|gorontalo|mamuju|toraja|palopo|balikpapan|samarinda|bontang|banjarmasin|banjarbaru|kalimantan selatan|kalimantan timur|kalimantan utara|tarakan|tanjung selor|berau)\b/i.test(text)) return {id:'Asia/Makassar',label:'WITA'};
+  }
+  return {id:'Asia/Jakarta',label:'WIB'};
+}
+
+function getAvailablePickupTimes(now = new Date(), zone = getPickupTimeZone()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {timeZone:zone.id,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
   const minutes = Number(parts.find(p => p.type === 'hour').value) * 60 + Number(parts.find(p => p.type === 'minute').value);
   const times = [];
   for (let slot = 360; slot <= 1410; slot += 30) {
@@ -1738,10 +1758,14 @@ function getAvailablePickupTimes(now = new Date()) {
 }
 
 function refreshPickupTimeOptions() {
-  const times = getAvailablePickupTimes();
+  const zone = getPickupTimeZone();
+  const times = getAvailablePickupTimes(new Date(), zone);
   document.querySelectorAll('select[name="pickupTime"]').forEach(select => {
-    const selected = select.value || 'Sekarang';
-    select.replaceChildren(new Option('Sekarang', 'Sekarang'), ...times.map(time => new Option(time + ' WIB', time)));
+    const selected = select.dataset.timeZone && select.dataset.timeZone !== zone.id ? 'Sekarang' : select.value || 'Sekarang';
+    select.dataset.timeZone = zone.id;
+    const label = select.parentElement.querySelector('[data-pickup-zone]');
+    if (label) label.textContent = 'Waktu pickup (' + zone.label + ')';
+    select.replaceChildren(new Option('Sekarang', 'Sekarang'), ...times.map(time => new Option(time + ' ' + zone.label, time)));
     if (selected !== 'Sekarang' && !times.includes(selected)) {
       const expired = new Option('Jadwal sudah lewat, pilih kembali', '', true, true);
       expired.disabled = true;
@@ -1756,7 +1780,7 @@ function getOrderPickupTime(formData) {
     refreshPickupTimeOptions();
     throw new Error('Jadwal pickup sudah tidak tersedia. Pilih waktu pickup kembali.');
   }
-  return time;
+  return time === 'Sekarang' ? time : time + ' ' + getPickupTimeZone().label;
 }
 
 async function createOrderRecord(formData) {
