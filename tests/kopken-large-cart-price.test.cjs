@@ -27,7 +27,7 @@ const ctx = {
   kopkenMinimumEnabled: false, kopkenMinimumOfficialTotal: 50000, kopkenMax3ItemsEnabled: false,
 };
 vm.createContext(ctx);
-for (const name of ['getItemGroups', 'getMenuPriceValue', 'getOfficialItemPrice', 'calculateItemPrice', 'addItem',
+for (const name of ['getItemGroups', 'isPromoItem', 'isDisabledKopkenBundle', 'getMenuPriceValue', 'getOfficialItemPrice', 'calculateItemPrice', 'addItem',
   'serializeStoredOrderItem', 'buildStoredOrderBatches', 'buildKopkenOrderBatches']) {
   vm.runInContext(extract(name), ctx);
 }
@@ -56,4 +56,8 @@ assert.equal(ctx.getOfficialItemPrice(toppingItem), 34000);
 assert.equal(ctx.getOfficialItemPrice(toppingItem, true), 28000);
 const fresh = { ...original, oldLargePrice: 30000 };
 assert.equal(ctx.getOfficialItemPrice({ ...toppingItem, options: { size: 'Large' } }, true, fresh), 30000);
+ctx.cart.clear();
+ctx.menuItems = [{ ...original, id: 'bundle-test', group: 'promo-50k' }];
+ctx.addItem('bundle-test');
+assert.equal(ctx.cart.size, 0, 'stale bundle links cannot add a retired package');
 console.log('Large pricing survives catalogue refresh and restore; batch voucher base and topping exclusion passed');

@@ -548,6 +548,7 @@ function updateBrandHero() {
 function getActiveMenuItems() {
   return menuItems.filter((item) => {
     if (item.brand !== activeBrandId) return false;
+    if (isDisabledKopkenBundle(item)) return false;
     if (activeBrandId === "kopi-kenangan" && /(tiramisu|toffee|\bcreamy[\s-]+caramel[\s-]+latte\b)/i.test(String(item.name || ""))) return false;
     if (Array.isArray(item.outletCodes) && item.outletCodes.length > 0) {
       const outletCode = String(getKopiKenanganOutletState().outletCode || "");
@@ -1209,6 +1210,11 @@ function sortOrderItemsByCatalog(items, brandId = getCartBrandId()) {
 
 function isPromoItem(item) {
   return getItemGroups(item).some((group) => String(group).toLowerCase().includes("promo")) || Boolean(item.bundleImages?.length);
+}
+
+function isDisabledKopkenBundle(item) {
+  return (item.brand || "kopi-kenangan") === "kopi-kenangan"
+    && (isPromoItem(item) || item.dynamicOutletBundle === true || String(item.id || "").startsWith("bundle-"));
 }
 
 function isResellerActive() {
@@ -2000,6 +2006,10 @@ function renderKopkenBatchGuidance(guidance) {
 
 function getKopkenBatchGuidance() {
   if (getCartBrandId() !== "kopi-kenangan" || !cart.size) return { text: "", error: "" };
+  if ([...cart.values()].some(isDisabledKopkenBundle)) {
+    const error = "Pesanan Kopi Kenangan belum bisa dilanjutkan. Menu bundling sudah tidak tersedia. Hapus paket dari keranjang lalu pilih menu satuan.";
+    return { text: error, error };
+  }
   const invalidSize = [...cart.values()].find(item => isRegularOnlyKopkenItem(item)
     && String(item.options?.size || "").toLowerCase() === "large");
   if (invalidSize) {
@@ -2024,6 +2034,7 @@ function getKopkenBatchGuidance() {
 function addItem(id, note = "", quantity = 1) {
   const item = menuItems.find((menuItem) => menuItem.id === id);
   if (!item) return;
+  if (isDisabledKopkenBundle(item)) return;
   if (item.brand === "kopi-kenangan" && window.getKopkenPickupBlock?.()) return;
   if (item.syncPending) return;
   if (!canAddBrandToCart(item)) return;

@@ -505,13 +505,7 @@ function buildDynamicBundleItem(drinks, foods, drinkCount, bundleMinimum) {
 }
 
 function buildDynamicKopiKenanganBundles(items) {
-  const availableItems = items.filter((item) => !item.isSoldOut && !item.syncPending && item.price > 0 && item.oldPrice > 0);
-  const drinks = availableItems.filter((item) => !item.catalogOptionsUnverified && !isDynamicBundleFood(item));
-  const foods = availableItems.filter(isDynamicBundleFood);
-  return KOPI_KENANGAN_BUNDLE_TARGETS.flatMap((bundleMinimum) => [
-    buildDynamicBundleItem(drinks, foods, 1, bundleMinimum),
-    buildDynamicBundleItem(drinks, foods, 2, bundleMinimum),
-  ]).filter(Boolean);
+  return [];
 }
 
 function mergeMenuGroups(...groups) {
