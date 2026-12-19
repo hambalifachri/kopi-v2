@@ -66,6 +66,8 @@ let expenses = [];
 let financeSettings = null;
 let ordersChannel = null;
 let ordersRefreshTimer = null;
+let ordersUpdatedSince = null;
+let ordersLoadPromise = null;
 let currentOrdersPage = 1;
 let analyticsPeriod = "all";
 let scannedExpenses = [];
@@ -1011,14 +1013,22 @@ function buildAdminOrderText(order) {
   return lines.join("\n");
 }
 
-async function loadOrders() {
-  ordersStatus.textContent = "Memuat seluruh riwayat pesanan...";
+function loadOrders() {
+  if (!ordersLoadPromise) {
+    ordersLoadPromise = fetchOrderChanges().finally(() => { ordersLoadPromise = null; });
+  }
+  return ordersLoadPromise;
+}
+
+async function fetchOrderChanges() {
+  const initialLoad = ordersUpdatedSince === null;
+  ordersStatus.textContent = initialLoad ? "Memuat riwayat pesanan..." : "Memeriksa pembaruan pesanan...";
   const loadedOrders = [];
   let loadError = null;
   for (let from = 0; ; from += ORDERS_FETCH_PAGE_SIZE) {
-    const { data, error } = await client.from(config.ordersTable)
-      .select("*")
-      .order("created_at", { ascending: false })
+    let query = client.from(config.ordersTable).select("*");
+    if (!initialLoad) query = query.gte("updated_at", ordersUpdatedSince);
+    const { data, error } = await query.order("updated_at", { ascending: true }).order("id", { ascending: true })
       .range(from, from + ORDERS_FETCH_PAGE_SIZE - 1);
     if (error) {
       loadError = error;
@@ -1029,13 +1039,15 @@ async function loadOrders() {
     ordersStatus.textContent = `${loadedOrders.length} pesanan sudah dimuat...`;
   }
   if (loadError) {
-    orders = [];
-    renderOrders();
-    renderAnalytics();
     ordersStatus.textContent = loadError.message.includes("permission") ? "Akun ini tidak memiliki akses admin pesanan." : `Gagal memuat pesanan: ${loadError.message}`;
     return;
   }
-  orders = loadedOrders;
+  const merged = new Map((initialLoad ? [] : orders).map(order => [order.id, order]));
+  for (const order of loadedOrders) merged.set(order.id, order);
+  orders = [...merged.values()].sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+  const timestamps = loadedOrders.map(order => Date.parse(order.updated_at)).filter(Number.isFinite);
+  if (timestamps.length) ordersUpdatedSince = new Date(timestamps.reduce((latest, value) => Math.max(latest, value), 0)).toISOString();
+  else if (initialLoad) ordersUpdatedSince = new Date().toISOString();
   renderOrders();
   renderAnalytics();
 }
@@ -1263,11 +1275,19 @@ function subscribeToOrders() {
   if (ordersChannel) client.removeChannel(ordersChannel);
   if (ordersRefreshTimer) window.clearInterval(ordersRefreshTimer);
   ordersChannel = client.channel("admin-orders")
-    .on("postgres_changes", { event: "*", schema: "public", table: config.ordersTable }, () => loadOrders())
+    .on("postgres_changes", { event: "*", schema: "public", table: config.ordersTable }, payload => {
+      if (payload.eventType === "DELETE") {
+        orders = orders.filter(order => order.id !== payload.old.id);
+        renderOrders();
+        renderAnalytics();
+      } else {
+        loadOrders();
+      }
+    })
     .subscribe();
   ordersRefreshTimer = window.setInterval(() => {
     if (!document.hidden) loadAdminData();
-  }, 10000);
+  }, 30000);
 }
 
 loginForm.addEventListener("submit", async (event) => {
@@ -1448,6 +1468,7 @@ logoutButton.addEventListener("click", async () => {
   ordersRefreshTimer = null;
   await client.auth.signOut();
   orders = [];
+  ordersUpdatedSince = null;
   expenses = [];
   showAuthenticated(false);
 });

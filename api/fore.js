@@ -1,6 +1,6 @@
 import { rows } from './kopken.js';
 
-const OFFICIAL = 'https://omkboytvivjxoobyhumc.supabase.co/functions/v1/brand-catalog';
+const OFFICIAL = 'https://fhtangtfrbpixfjuspta.supabase.co/functions/v1/brand-catalog';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');

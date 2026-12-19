@@ -2,8 +2,8 @@
 // KONEKSI DINAMIS SUPABASE (MINIMAL ORDER)
 // ==========================================
 // URL sudah dibersihkan (tanpa /rest/v1/)
-const MY_SUPABASE_URL = "https://omkboytvivjxoobyhumc.supabase.co";
-const MY_SUPABASE_ANON_KEY = "sb_publishable_T83cBlF_eaawT4v9xfsXKQ__bmro8-2";
+const MY_SUPABASE_URL = "https://fhtangtfrbpixfjuspta.supabase.co";
+const MY_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZodGFuZ3RmcmJwaXhmanVzcHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NDU4MDMsImV4cCI6MjExMzIyMTgwM30.MirdxxQARtU2mJYKoapEE7GeHImhs4GD5D4ps6yuX9M";
 
 // Variabel bawaan
 let kopkenMinimumEnabled = false;

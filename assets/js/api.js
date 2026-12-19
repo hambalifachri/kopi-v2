@@ -15,7 +15,7 @@ window.addEventListener('load', function() {
 const NUFS_API_BASE = "https://www.nufsfood.shop/api";
 const KOPKEN_CATALOG_API = "/api/kopken";
 const SELECTED_OUTLET_STORAGE_KEY = "kopiFachrindahSelectedOutlet";
-const BRAND_CATALOG_API = "https://omkboytvivjxoobyhumc.supabase.co/functions/v1/brand-catalog";
+const BRAND_CATALOG_API = "https://fhtangtfrbpixfjuspta.supabase.co/functions/v1/brand-catalog";
 function getBrandCatalogHeaders() {
   const config = window.KOPI_SUPABASE_CONFIG || {};
   return config.anonKey

@@ -1,6 +1,6 @@
 const BASE = 'https://cingops.com';
 const SOURCE = 'tomoro-cingops';
-const CATALOG = 'https://omkboytvivjxoobyhumc.supabase.co/rest/v1/tomoro_outlets_catalog';
+const CATALOG = 'https://fhtangtfrbpixfjuspta.supabase.co/rest/v1/tomoro_outlets_catalog';
 
 export function isAirportOutlet(outlet) {
   return /bandara|airport|soekarno.?hatta|ngurah rai|juanda international|apt pranoto/i.test([outlet.name, outlet.address, outlet.storeCategory].join(' '));

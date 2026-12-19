@@ -2,7 +2,7 @@ import { isConfigured as hasOwnCatalogKey, readCatalog as readOwnCatalog } from 
 // Public browser API used by Dibeliin; outlet reference prices never replace our selling prices.
 const BASE = 'https://db.akzara.id';
 const PUBLIC_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpubWtqbHh2d3N3cW9iZmxldXB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4Mjc2NjksImV4cCI6MjA4NDQwMzY2OX0.3an86_X5-KwdVcE9jIOP2v-mJiQQe_UV55uYV0AuIXk";
-const FALLBACK = 'https://omkboytvivjxoobyhumc.supabase.co/functions/v1/kopken-catalog';
+const FALLBACK = 'https://fhtangtfrbpixfjuspta.supabase.co/functions/v1/kopken-catalog';
 const SOURCE = 'catalog-provider';
 const headers = { apikey: PUBLIC_KEY, Authorization: 'Bearer '+PUBLIC_KEY };
 export async function rows(table, params) {

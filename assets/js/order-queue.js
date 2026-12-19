@@ -53,7 +53,7 @@
     const timer = setTimeout(() => controller.abort(), 5000);
     try {
       const config = window.KOPI_SUPABASE_CONFIG || {};
-      const base = (config.url || "https://omkboytvivjxoobyhumc.supabase.co").replace(/\/$/, "");
+      const base = (config.url || "https://fhtangtfrbpixfjuspta.supabase.co").replace(/\/$/, "");
       const headers = config.anonKey ? { apikey: config.anonKey, Authorization: `Bearer ${config.anonKey}` } : {};
       const response = await fetch(`${base}/functions/v1/order-queue`, { headers, signal: controller.signal });
       if (!response.ok) throw new Error("Queue unavailable");
