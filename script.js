@@ -3610,7 +3610,7 @@ function getServiceFee() {
   // Jika brand Kopi Kenangan, pesan < 2 item, TIDAK ADA BUNDLING, dan keranjang tidak kosong
   // Biaya layanan berlaku satu kali untuk pesanan satu item.
   if (isKopken && totalQty > 0 && totalQty < 2 && !hasBundling) {
-    return 3500;
+    return 4000;
   }
   return 0;
 }
