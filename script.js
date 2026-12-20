@@ -2442,6 +2442,8 @@ function buildKopkenOrderBatches(items) {
   const minimum = kopkenMinimumEnabled ? Math.max(50000, kopkenMinimumOfficialTotal) : 0;
   const sorted = [...items].sort((a,b) => b.batchPrice-a.batchPrice);
   const total = sorted.reduce((sum,item) => sum+item.batchPrice,0);
+  // Keep the complete order together whenever one voucher can cover it.
+  if (total <= 78000) return [[...items]];
   const canAppend = (bucket,sum,item,low,high) => sum+item.batchPrice <= high
     && (!kopkenMax3ItemsEnabled || bucket.length<3 || sum<Math.max(minimum,low>=70000?70000:50000));
   // Prefer most 70k batches, then most 50k batches, then most 50k-60k
