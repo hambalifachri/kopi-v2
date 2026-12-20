@@ -496,13 +496,13 @@ function syncCheckoutNameFields(brandId) {
       input.required = true;
       input.disabled = false;
       input.maxLength = isFore ? 13 : 16;
-      input.placeholder = isFore ? "Nama (maks. 13 huruf)" : "Nama kamu";
+      input.placeholder = isFore ? "Nama (maks. 13 huruf)" : "Nama (maks. 16 karakter, huruf dan spasi)";
       if (isFore) {
         input.pattern = "\\p{L}{1,13}";
         input.title = "Isi 1 sampai 13 huruf saja.";
       } else {
-        input.removeAttribute("pattern");
-        input.removeAttribute("title");
+        input.pattern = "[\\p{L} ]{1,16}";
+        input.title = "Maksimal 16 karakter, hanya huruf dan spasi. Tanpa angka, emoji, atau simbol.";
       }
     }
     if (field) field.hidden = false;
@@ -1721,7 +1721,7 @@ function getOrderCustomerName(formData, brandId) {
     return enteredName;
   }
   const customerName = enteredName.trim();
-  if (!customerName || customerName.length > 16) throw new Error("Nama pemesan wajib diisi, maksimal 16 karakter.");
+  if (!customerName || customerName.length > 16 || !/^[\p{L} ]+$/u.test(customerName)) throw new Error("Nama wajib diisi, maksimal 16 karakter dan hanya huruf serta spasi. Angka, emoji, dan simbol tidak diperbolehkan.");
   return customerName;
 }
 

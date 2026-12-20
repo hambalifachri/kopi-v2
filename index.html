@@ -287,7 +287,7 @@
             <div class="field-row single-field-row">
               <label>
                 Nama
-                <input id="customerName" name="customerName" type="text" maxlength="16" placeholder="Nama kamu" required />
+                <input id="customerName" name="customerName" type="text" maxlength="16" pattern="[\p{L} ]{1,16}" title="Maksimal 16 karakter, hanya huruf dan spasi. Tanpa angka, emoji, atau simbol." placeholder="Nama kamu" required />
               </label>
             </div>
           </div>
@@ -405,7 +405,7 @@
                 <div class="field-row single-field-row">
                   <label>
                     Nama
-                    <input id="modalCustomerName" name="customerName" type="text" maxlength="16" placeholder="Nama kamu" required />
+                    <input id="modalCustomerName" name="customerName" type="text" maxlength="16" pattern="[\p{L} ]{1,16}" title="Maksimal 16 karakter, hanya huruf dan spasi. Tanpa angka, emoji, atau simbol." placeholder="Nama kamu" required />
                   </label>
                 </div>
               </div>
@@ -622,7 +622,7 @@
     <script src="gallery-images.js"></script>
     <script src="menu-data.js?v=20261219-price-9000"></script>
     <script src="assets/js/api.js?v=20261219-no-bundles"></script>
-    <script src="script.js?v=20261221-customer-name"></script>
+    <script src="script.js?v=20261221-name-validation"></script>
     <script src="assets/js/payment-qris.js?v=20261106-1"></script>
     <script src="assets/js/best-sellers.js?v=20261030-1"></script>
     <script src="assets/js/order-queue.js?v=20261220-pickup"></script>
