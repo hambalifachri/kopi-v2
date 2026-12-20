@@ -484,7 +484,6 @@ function getSelectedOutletNameForBrand(brandId) {
 }
 
 function syncCheckoutNameFields(brandId) {
-  const adminAssignsName = brandId === "kopi-kenangan";
   const isFore = brandId === "fore";
   for (const [inputId, fieldId, noticeId] of [
     ["customerName", "customerNameField", "kopkenPickupNameNotice"],
@@ -494,8 +493,8 @@ function syncCheckoutNameFields(brandId) {
     const field = document.getElementById(fieldId);
     const notice = document.getElementById(noticeId);
     if (input) {
-      input.required = !adminAssignsName;
-      input.disabled = adminAssignsName;
+      input.required = true;
+      input.disabled = false;
       input.maxLength = isFore ? 13 : 16;
       input.placeholder = isFore ? "Nama (maks. 13 huruf)" : "Nama kamu";
       if (isFore) {
@@ -506,8 +505,8 @@ function syncCheckoutNameFields(brandId) {
         input.removeAttribute("title");
       }
     }
-    if (field) field.hidden = adminAssignsName;
-    if (notice) notice.hidden = !adminAssignsName;
+    if (field) field.hidden = false;
+    if (notice) notice.hidden = true;
   }
 }
 
@@ -1714,7 +1713,6 @@ function buildStoredOrderBatches(entries) {
 }
 
 function getOrderCustomerName(formData, brandId) {
-  if (brandId === "kopi-kenangan") return "Ditentukan admin";
   const enteredName = String(formData.get("customerName") || "");
   if (brandId === "fore") {
     if (enteredName.length > 13 || !/^\p{L}+$/u.test(enteredName)) {
@@ -3357,7 +3355,7 @@ orderForm.addEventListener("submit", async (event) => {
     saveCartToStorage(); 
     
     // Simpan identitas untuk repeat order, tetapi buang lokasi dan jam pickup lama.
-    if (savedOrder.brand !== "Kopi Kenangan") saveCustomerIdentity(savedOrder.customer.name);
+    saveCustomerIdentity(savedOrder.customer.name);
     localStorage.removeItem('kopiFachrindahBiodata');
     
     orderForm.reset();
