@@ -1,3 +1,4 @@
+import productCodes from '../server/kopken-product-codes.json' with { type: 'json' };
 // Public browser API used by Dibeliin; outlet reference prices never replace our selling prices.
 const BASE = 'https://db.akzara.id';
 const PUBLIC_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpubWtqbHh2d3N3cW9iZmxldXB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4Mjc2NjksImV4cCI6MjA4NDQwMzY2OX0.3an86_X5-KwdVcE9jIOP2v-mJiQQe_UV55uYV0AuIXk";
@@ -97,6 +98,7 @@ export function readLargeSizing(detail, code) {
   } else {
     if (large.addonPrice == null || regular.addonPrice == null) throw new Error("Harga ukuran belum tersedia");
     surcharge = Number(large.addonPrice) - Number(regular.addonPrice);
+    if (surcharge === 0) throw new Error('Selisih ukuran kosong; periksa harga outlet');
   }
   if (!Number.isFinite(surcharge) || surcharge < 0) throw new Error("Harga ukuran belum valid");
   return { largeAvailable: true, largeSurcharge: surcharge };
@@ -163,7 +165,10 @@ async function readOutletStockSizing(code, productId) {
   if (catalog.storeCode !== code) throw new Error("Menu berasal dari outlet berbeda");
   const product = catalog.menu?.find(item => String(item.id) === productId);
   if (!product?.productCode || product.allowLarge !== true) throw new Error("Large belum terkonfirmasi");
-  const matches = stock.filter(row => String(row.product_code) === String(product.productCode));
+  // Some catalogue responses replace official product codes with internal IDs.
+  // The saved catalogue supplies identity only; prices still come from this outlet.
+  const officialCode = productCodes[String(product.name || '').trim().replace(/\s+/g, ' ').toLowerCase()];
+  const matches = stock.filter(row => [String(product.productCode), officialCode].includes(String(row.product_code)));
   const regular = Number(matches[0]?.regular_price);
   const large = Number(matches[0]?.large_price);
   if (matches.length !== 1 || !Number.isFinite(regular) || regular <= 0 ||
