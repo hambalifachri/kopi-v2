@@ -1,3 +1,4 @@
+import {readSplashCatalog} from '../server/splash-catalog.js';
 import productCodes from '../server/kopken-product-codes.json' with { type: 'json' };
 // Public browser API used by Dibeliin; outlet reference prices never replace our selling prices.
 const BASE = 'https://db.akzara.id';
@@ -194,6 +195,14 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method tidak didukung' });
   const params = new URL(req.url, 'https://local.invalid').searchParams;
   if (!['outlets', 'live-menu', 'status', 'size-options'].includes(params.get('action'))) return res.status(400).json({ error: 'Action tidak valid' });
+  try {
+    if(params.get('action')==='size-options'){
+      const code=params.get('outletCode'),productId=params.get('productId');
+      const [catalog,stock]=await Promise.all([readSplashCatalog(new URLSearchParams({action:'live-menu',outletCode:code})),rows('store_menus',{select:'product_code,regular_price,large_price',store_code:'eq.'+code,product_code:'eq.'+productId,limit:'2'})]);
+      return res.status(200).json(readVerifiedStockSizing(catalog,stock,code,productId));
+    }
+    return res.status(200).json(await readSplashCatalog(params));
+  } catch { /* Continue through the existing fallback sources. */ }
   try { return res.status(200).json(await primary(params)); }
   catch {
     try { return res.status(200).json(await cachedCatalog(params)); }

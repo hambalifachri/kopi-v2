@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {normalizeSplashMenu,readSplashCatalog} from '../server/splash-catalog.js';
+const product={id:'9645',key:'7833007000',name:'Kopi Kenangan Mantan',price:19000,img:'photo',soldout:false};const raw={Coffee:[product]};
+const outlet={code:'KK.KWG.RKKGV3',name:'Ruko KGV 3 Karawang',address:'Duren Karawang',is_open:true,last_synced_at:'2026-12-11T19:32:48+07:00'};
+let calls=0;globalThis.fetch=async url=>{calls++;assert(String(url).startsWith('https://www.jasdorbysplash.com/'));return {ok:true,json:async()=>String(url).includes('/data/outlets.json')?[outlet]:raw};};
+const q=action=>new URLSearchParams({action,keyword:'kgv3',outletCode:outlet.code});
+const search=await readSplashCatalog(q('outlets'));assert.equal(search.outlets[0].code,outlet.code);assert.equal(search.outlets[0].isOpen,null);
+const status=await readSplashCatalog(q('status'));assert.equal(status.status,'unknown');
+const menu=await readSplashCatalog(q('live-menu'));assert.equal(menu.payload.data.menu_groups[0].menu_products[0].outlet_regular_price,19000);assert.equal(menu.payload.data.menu_groups[0].menu_products[0].options_product_id,'7833007000');assert.equal(calls,2);
+await assert.rejects(readSplashCatalog(new URLSearchParams({action:'live-menu',outletCode:'OTHER'})));
+assert.throws(()=>normalizeSplashMenu({error:'unavailable'},outlet.code));console.log('Splash outlet identity, grouped official prices, caching and honest unknown live status passed');

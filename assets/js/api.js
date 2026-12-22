@@ -39,7 +39,7 @@ async function loadLiveKopkenMenu(outletCode) {
   if (!response.ok) throw new Error("Menu langsung belum tersedia. Coba lagi.");
   const result = await response.json();
   if (result.outletCode !== outletCode ||
-      !new Set(["kopken-official", "catalog-provider", "jasdoryuk", "klik-kopi", "kopienakeuun", "supabase-cache"]).has(result.source) ||
+      !new Set(["kopken-official", "catalog-provider", "jasdoryuk", "klik-kopi", "kopienakeuun", "jasdor-splash", "supabase-cache"]).has(result.source) ||
       !Array.isArray(result.payload?.data?.menu_groups) || !result.payload.data.menu_groups.length) {
     throw new Error("Respons menu outlet belum valid.");
   }
@@ -179,11 +179,11 @@ function renderKopkenOutletLiveStatus() {
     onsite_only: "Hanya bisa pesan di outlet",
     unknown: "Status belum bisa dicek",
   })[status] || "";
-  if (status === "unknown" && outlet.source === "supabase-cache") {
+  if (status === "unknown" && ["supabase-cache", "jasdor-splash"].includes(outlet.source)) {
     const updated = outlet.menuUpdatedAt
       ? new Date(outlet.menuUpdatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })
       : "waktu sinkron tidak tersedia";
-    label.textContent = `Mode Supabase sementara · menu terakhir disinkron ${updated} WIB · status buka/tutup belum live.`;
+    label.textContent = `Menu cadangan · data terakhir disinkron ${updated} WIB · status buka/tutup belum live.`;
   }
   if (outlet.pickupMessage && (status === "closed" || status === "onsite_only")) {
     label.textContent += ` · ${outlet.pickupMessage}`;
@@ -234,11 +234,11 @@ window.requireKopkenPickupOpen = async function() {
   if (status === "onsite_only") throw new Error("Outlet hanya menerima pesanan langsung di lokasi. Pilih outlet lain.");
   if (status !== "open") {
     const state = window.kopiKenanganOutletState;
-    if (status === "unknown" && state.source === "supabase-cache") {
+    if (status === "unknown" && ["supabase-cache", "jasdor-splash"].includes(state.source)) {
       const updated = state.menuUpdatedAt
         ? new Date(state.menuUpdatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })
         : "waktu sinkron tidak tersedia";
-      if (window.confirm(`API live Kopken sedang bermasalah. Menu memakai data Supabase yang terakhir disinkron ${updated} WIB. Status buka/tutup dan ketersediaan menu belum real-time. Tetap lanjut?`)) return;
+      if (window.confirm(`API live Kopken sedang bermasalah. Menu memakai data cadangan yang terakhir disinkron ${updated} WIB. Status buka/tutup dan ketersediaan menu belum real-time. Tetap lanjut?`)) return;
       throw new Error("Pesanan dihentikan karena status outlet live belum tersedia.");
     }
     throw new Error("Status outlet belum bisa dicek. Coba lagi sebelum bayar.");
@@ -1049,7 +1049,7 @@ window.searchOutlets = async function(keyword) {
     });
     if (!catalogResponse.ok) throw new Error("Pencarian outlet resmi gagal");
     const catalogData = await catalogResponse.json();
-    if (!new Set(["kopken-official", "catalog-provider", "jasdoryuk", "klik-kopi", "kopienakeuun", "supabase-catalog", "supabase-cache"]).has(catalogData.source) || !Array.isArray(catalogData.outlets)) {
+    if (!new Set(["kopken-official", "catalog-provider", "jasdoryuk", "klik-kopi", "kopienakeuun", "supabase-catalog", "supabase-cache", "jasdor-splash"]).has(catalogData.source) || !Array.isArray(catalogData.outlets)) {
       throw new Error("Respons pencarian outlet belum valid");
     }
     const outlets = catalogData.outlets.map((outlet) => ({ ...outlet, source: catalogData.source }));
@@ -1057,10 +1057,10 @@ window.searchOutlets = async function(keyword) {
     if (requestId !== outletSearchRequestId) return;
     renderOutletResults(outlets, keyword);
     if (outletHint) {
-      if (["supabase-catalog", "supabase-cache"].includes(catalogData.source)) {
+      if (["supabase-catalog", "supabase-cache", "jasdor-splash"].includes(catalogData.source)) {
         outletHint.textContent = outlets.length
-          ? `${outlets.length} outlet ditemukan dari Supabase. Status buka/tutup belum real-time.`
-          : "Outlet tidak ditemukan di katalog Supabase. Coba nama gerai atau kota yang lebih spesifik.";
+          ? `${outlets.length} outlet ditemukan dari katalog cadangan. Status buka/tutup belum real-time.`
+          : "Outlet tidak ditemukan di katalog cadangan. Coba nama gerai atau kota yang lebih spesifik.";
       } else {
         outletHint.textContent = outlets.length
           ? `${outlets.length} outlet ditemukan.`
