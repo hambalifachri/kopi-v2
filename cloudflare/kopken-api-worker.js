@@ -107,8 +107,40 @@ async function searchOutlets(url, env) {
   return jsonResponse({ outlets, total, page, hasMore: page < pages });
 }
 
-async function loadMenu(url, env) {
-  const outletCode = url.searchParams.get("outletCode") || "JKT.RKMRYSN";
+export function normalizeMenuResponse(raw, outletCode, accountId = null) {
+  if (raw?.ok === false || (raw?.error_code != null && raw.error_code !== 0)) throw new Error('Sumber menu melaporkan kegagalan');
+  const sourceCode = raw?.store_code || raw?.data?.store_code;
+  if (sourceCode && sourceCode !== outletCode) throw new Error('Menu berasal dari outlet berbeda');
+  const sourceGroups = raw?.groups ?? raw?.data?.menu_groups;
+  if (!Array.isArray(sourceGroups)) throw new Error('Struktur grup menu belum dikenali');
+  const price = value => value != null && value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+  const groups = sourceGroups.map(group => ({
+    group_code: String(group.group_code || ''),
+    group_name: String(group.group_name || ''),
+    products: (group.products || group.menu_products || []).map(product => ({
+      product_code: String(product.product_code || product.id || ''),
+      name: String(product.name || product.title || ''),
+      desc: String(product.desc || product.description || ''),
+      image: product.image || product.image_url || null,
+      price: price(product.price),
+      orig_price: price(product.orig_price),
+      sold_out: product.sold_out === true || product.is_sold_out === true,
+      is_combo: product.is_combo === true || product.is_combo_v2 === true,
+      skus: (Array.isArray(product.skus) ? product.skus : []).map(sku => ({
+        sku: String(sku.sku || ''), name: String(sku.name || ''), price: price(sku.price),
+        available: typeof sku.available === 'boolean' ? sku.available : null,
+      })),
+    })).filter(product => product.product_code && product.name),
+  }));
+  const id = Number(accountId);
+  return {ok:true,account_id:Number.isSafeInteger(id) && id > 0 ? id : null,
+    store_code:outletCode,jumlah_grup:groups.length,groups};
+}
+
+async function loadMenu(url, env, body = null) {
+  const normalized = ['/menu', '/api/v1/menu'].includes(url.pathname);
+  const outletCode = body?.store_code || url.searchParams.get("store_code") || url.searchParams.get("outletCode") || (normalized ? '' : 'JKT.RKMRYSN');
+  if (!/^[a-zA-Z0-9._-]{2,80}$/.test(outletCode)) return jsonResponse({ok:false,error:'store_code wajib dan harus valid'},400);
   const raw = await fetchKopken("/api/product/query_product_menu", {
     store_code: outletCode,
     voucher_code: null,
@@ -119,19 +151,24 @@ async function loadMenu(url, env) {
     display_mix_match_optional: true,
     support_discount_percentage: true,
   }, env);
-  return jsonResponse(raw);
+  return jsonResponse(normalized ? normalizeMenuResponse(raw, outletCode, env.KOPKEN_ACCOUNT_ID) : raw);
 }
 
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS_HEADERS });
-    if (request.method !== "GET") return jsonResponse({ error: "Method tidak didukung" }, 405);
+    const url = new URL(request.url);
+    const isMenuPost = request.method === 'POST' && ['/menu','/api/v1/menu'].includes(url.pathname);
+    if (request.method !== "GET" && !isMenuPost) return jsonResponse({ ok:false,error: "Method tidak didukung" }, 405);
 
     try {
-      const url = new URL(request.url);
-      return url.pathname === "/outlets" ? await searchOutlets(url, env) : await loadMenu(url, env);
+      let body = null;
+      if (isMenuPost) {
+        try { body = await request.json(); } catch { return jsonResponse({ok:false,error:'Body harus berupa JSON yang valid'},400); }
+      }
+      return url.pathname === "/outlets" ? await searchOutlets(url, env) : await loadMenu(url, env, body);
     } catch (error) {
-      return jsonResponse({ error: error.message || "API sedang tidak tersedia" }, 502);
+      return jsonResponse({ ok:false,error: error.message || "API sedang tidak tersedia" }, 502);
     }
   },
 };

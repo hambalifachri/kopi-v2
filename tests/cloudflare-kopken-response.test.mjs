@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import worker,{normalizeMenuResponse} from '../cloudflare/kopken-api-worker.js';
+const product={product_code:'8135202000',name:'Es Kopi Kenangan Mantan',desc:'Kopi susu gula aren',image:'https://cdn.kopikenangan.com/products/8135202000.png',price:24000,orig_price:26000,sold_out:false,is_combo:false,skus:[{sku:'8135202000',name:'Normal',price:24000,available:true}]};
+const raw={error_code:0,data:{menu_groups:[{group_code:'KOPI',group_name:'Kopi',menu_products:[product]}]}};
+const result=normalizeMenuResponse(raw,'KK.PLG.RKPSRI',321);assert.deepEqual(result,{ok:true,account_id:321,store_code:'KK.PLG.RKPSRI',jumlah_grup:1,groups:[{group_code:'KOPI',group_name:'Kopi',products:[product]}]});
+assert.equal(normalizeMenuResponse(raw,'KK.PLG.RKPSRI').account_id,null);
+assert.throws(()=>normalizeMenuResponse({...raw,error_code:401},'KK.PLG.RKPSRI'));
+assert.throws(()=>normalizeMenuResponse({...raw,store_code:'OTHER'},'KK.PLG.RKPSRI'));
+assert.deepEqual(normalizeMenuResponse({groups:[{products:[{...product,skus:undefined}]}]},'KK.TEST').groups[0].products[0].skus,[]);
+const env={KOPKEN_WTOKEN:'test',KOPKEN_CLSIGNATURE:'test',KOPKEN_AUTHORIZATION:'test',KOPKEN_APPSFLYER_ID:'test',KOPKEN_DEVICE_ID:'test',KOPKEN_ACCOUNT_ID:'321'};
+globalThis.fetch=async()=>Response.json(raw);
+const response=await worker.fetch(new Request('https://worker.example/api/v1/menu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({store_code:'KK.PLG.RKPSRI',account_id:999})}),env);
+assert.deepEqual(await response.json(),result);
+assert.deepEqual(await(await worker.fetch(new Request('https://worker.example/?outletCode=KK.PLG.RKPSRI'),env)).json(),raw);
+assert.equal((await worker.fetch(new Request('https://worker.example/api/v1/menu'),env)).status,400);
+console.log('Cloudflare menu schema, unchanged raw route, configured account identity and invalid input checks passed');
