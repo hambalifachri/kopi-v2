@@ -1049,7 +1049,7 @@ window.searchOutlets = async function(keyword) {
     });
     if (!catalogResponse.ok) throw new Error("Pencarian outlet resmi gagal");
     const catalogData = await catalogResponse.json();
-    if (!new Set(["kopken-official", "catalog-provider", "jasdoryuk", "klik-kopi", "kopienakeuun", "supabase-catalog"]).has(catalogData.source) || !Array.isArray(catalogData.outlets)) {
+    if (!new Set(["kopken-official", "catalog-provider", "jasdoryuk", "klik-kopi", "kopienakeuun", "supabase-catalog", "supabase-cache"]).has(catalogData.source) || !Array.isArray(catalogData.outlets)) {
       throw new Error("Respons pencarian outlet belum valid");
     }
     const outlets = catalogData.outlets.map((outlet) => ({ ...outlet, source: catalogData.source }));
@@ -1057,7 +1057,7 @@ window.searchOutlets = async function(keyword) {
     if (requestId !== outletSearchRequestId) return;
     renderOutletResults(outlets, keyword);
     if (outletHint) {
-      if (catalogData.source === "supabase-catalog") {
+      if (["supabase-catalog", "supabase-cache"].includes(catalogData.source)) {
         outletHint.textContent = outlets.length
           ? `${outlets.length} outlet ditemukan dari Supabase. Status buka/tutup belum real-time.`
           : "Outlet tidak ditemukan di katalog Supabase. Coba nama gerai atau kota yang lebih spesifik.";
