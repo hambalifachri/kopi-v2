@@ -196,6 +196,8 @@ export default async function handler(req, res) {
   if (!['outlets', 'live-menu', 'status', 'size-options'].includes(params.get('action'))) return res.status(400).json({ error: 'Action tidak valid' });
   try { return res.status(200).json(await primary(params)); }
   catch {
+    try { return res.status(200).json(await cachedCatalog(params)); }
+    catch { /* Keep the private project catalogue as the final fallback. */ }
     if (params.get('action') === 'size-options') {
       const code = params.get('outletCode') || '';
       const productId = params.get('productId') || '';
@@ -226,6 +228,40 @@ export default async function handler(req, res) {
       return res.status(response.status).json(body);
     } catch { return res.status(503).json({ error: 'Layanan outlet dan cadangan sementara tidak tersedia' }); }
   }
+}
+
+async function cachedCatalog(params) {
+  const action = params.get('action');
+  const code = params.get('outletCode') || '';
+  if (action === 'outlets') {
+    const keyword = (params.get('keyword') || '').replace(/([^\W\d_])(\d)/g, '$1 $2')
+      .replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0,100);
+    if (keyword.length < 3) return {source:'supabase-cache',outlets:[],hasMore:false};
+    const words = keyword.split(' ').filter(word => word.length >= 3 && !/^(ruko|kopi|kenangan)$/i.test(word));
+    for (const term of [...new Set([keyword,...words])]) {
+      const found = await rows('outlets',{select:'code,name,address',brand:'eq.kenangan',
+        or:`(name.ilike.*${term}*,address.ilike.*${term}*)`,order:'name.asc',limit:'30'});
+      if (found.length) return {source:'supabase-cache',outlets:found.map(o=>({...o,isOpen:null,openStatus:''})),hasMore:false};
+    }
+    return {source:'supabase-cache',outlets:[],hasMore:false};
+  }
+  if (!/^[a-zA-Z0-9._-]{2,80}$/.test(code)) throw Error('Kode outlet tidak valid');
+  if (action === 'status') {
+    const found = await rows('outlets',{select:'code',brand:'eq.kenangan',code:'eq.'+code,limit:'1'});
+    if (!found.length) throw Error('Outlet tidak ditemukan');
+    return {outletCode:code,source:'supabase-cache',status:'unknown',
+      message:'Sumber status live sedang tidak tersedia. Konfirmasi buka/tutup ke admin.',checkedAt:new Date().toISOString()};
+  }
+  const stock = await rows('store_menus',{select:'product_code,regular_price,large_price,is_sold_out',store_code:'eq.'+code,limit:'1000'});
+  if (action === 'size-options') {
+    const id=params.get('productId');
+    const matched=stock.filter(p=>String(p.product_code)===id);
+    const regular=Number(matched[0]?.regular_price),large=Number(matched[0]?.large_price);
+    if(matched.length!==1 || !(regular>0) || !(large>regular))throw Error('Harga ukuran belum tersedia');
+    return {outletCode:code,productId:id,source:'catalog-provider',largeAvailable:true,largeSurcharge:large-regular};
+  }
+  const products = await rows('menu_items',{select:'product_code,name,categories,image_url',brand:'eq.kenangan',product_code:'not.is.null',limit:'1000'});
+  return {...normalizeMenu(products,stock,code),source:'supabase-cache'};
 }
 
 export async function refreshSourceMenu(brand,code) {

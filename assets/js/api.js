@@ -554,7 +554,8 @@ function toKopiKenanganMenuItem(item, localMenuByName, sourceIndex) {
       : outletRegular && !localItem.fixedRegularPrice
         ? getApiProductPrice({ name: itemName, price: outletRegular }, localItem)
         : localItem.price;
-    const configuredLargePrice = noRegular ? price : item.api_large_sizing ? undefined : price && officialLargeSurcharge
+    const configuredLargePrice = noRegular ? price : outletLarge && outletRegular && outletLarge > outletRegular
+      ? price + (outletLarge - outletRegular) : item.api_large_sizing ? undefined : price && officialLargeSurcharge
       ? price + officialLargeSurcharge
       : regularPlus7000Large && price && !noRegular ? price + 7000 : firstNumber(localItem.largePrice);
     const noLarge = localItem.noLarge === true || item.noLarge === true || !configuredLargePrice;

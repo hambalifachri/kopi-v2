@@ -82,6 +82,7 @@ assert.throws(()=>readVerifiedStockSizing(ownMenu,[{...ownStock[0],regular_price
 assert.throws(()=>readVerifiedStockSizing(ownMenu,ownStock,'OTHER','7833007000'));
 assert.throws(()=>readVerifiedStockSizing(ownMenu,[{...ownStock[0],large_price:null}],'KOKAS','7833007000'));
 
+outletStock = undefined;
 await check([{value:'regular',addonPrice:0},{value:'large',addonPrice:0}],null,503);
 outletMenu = {storeCode:'KK.BDL.RKSDRMN',menu:[{id:'9645',productCode:'9645',name:'Kopi Kenangan Mantan',allowLarge:true,origPrice:19000}]};
 outletStock=[{product_code:'7833007000',regular_price:19000,large_price:27000}];
