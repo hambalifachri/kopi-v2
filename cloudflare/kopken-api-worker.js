@@ -9,7 +9,7 @@ const KOPKEN_API_BASE = "https://apps.kopikenangan.com/kk-api-kopikenangan";
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 }
 
@@ -17,13 +17,13 @@ function kopkenHeaders(env, path) {
   const isMenuRequest = path.includes("/api/product/");
   return {
     accept: "application/json",
-    "accept-language": "zh-cn",
+    "accept-language": "id-ID,id;q=0.9",
     appid: "kopikenangan",
-    appsflyer_id: isMenuRequest ? (env.KOPKEN_MENU_APPSFLYER_ID || "1787326183919-867520075700241440") : env.KOPKEN_APPSFLYER_ID,
+    appsflyer_id: isMenuRequest ? (env.KOPKEN_MENU_APPSFLYER_ID || env.KOPKEN_APPSFLYER_ID) : env.KOPKEN_APPSFLYER_ID,
     authorization: isMenuRequest ? (env.KOPKEN_MENU_AUTHORIZATION || env.KOPKEN_AUTHORIZATION) : env.KOPKEN_AUTHORIZATION,
     clsignature: isMenuRequest ? (env.KOPKEN_MENU_CLSIGNATURE || env.KOPKEN_CLSIGNATURE) : env.KOPKEN_CLSIGNATURE,
     "content-type": "application/json",
-    deviceid: isMenuRequest ? (env.KOPKEN_MENU_DEVICE_ID || "1a657fc3c050a5be") : env.KOPKEN_DEVICE_ID,
+    deviceid: isMenuRequest ? (env.KOPKEN_MENU_DEVICE_ID || env.KOPKEN_DEVICE_ID) : env.KOPKEN_DEVICE_ID,
     devicetype: "Android",
     gopay_v2: "true",
     gopay_v3: "true",
@@ -32,9 +32,9 @@ function kopkenHeaders(env, path) {
     sign_version: env.KOPKEN_SIGN_VERSION || "256",
     supportsharebuy: "true",
     timezone: "25200",
-    "user-agent": isMenuRequest ? "Dart/3.10 (dart:io)" : (env.KOPKEN_USER_AGENT || "Dart/3.12 (dart:io)"),
-    version: isMenuRequest ? "126.06.11" : (env.KOPKEN_VERSION || "126.08.13"),
-    versioncode: isMenuRequest ? "369" : (env.KOPKEN_VERSION_CODE || "378"),
+    "user-agent": isMenuRequest ? (env.KOPKEN_MENU_USER_AGENT || env.KOPKEN_USER_AGENT || "Dart/3.12 (dart:io)") : (env.KOPKEN_USER_AGENT || "Dart/3.12 (dart:io)"),
+    version: isMenuRequest ? (env.KOPKEN_MENU_VERSION || env.KOPKEN_VERSION || "126.08.13") : (env.KOPKEN_VERSION || "126.08.13"),
+    versioncode: isMenuRequest ? (env.KOPKEN_MENU_VERSION_CODE || env.KOPKEN_VERSION_CODE || "378") : (env.KOPKEN_VERSION_CODE || "378"),
     wtoken: isMenuRequest ? (env.KOPKEN_MENU_WTOKEN || env.KOPKEN_WTOKEN) : env.KOPKEN_WTOKEN,
   };
 }
@@ -65,7 +65,9 @@ async function fetchKopken(path, body, env) {
     throw new Error(`API Kopi Kenangan gagal (${response.status}, ${contentType || "tanpa content-type"}): ${preview}`);
   }
 
-  return JSON.parse(text);
+  const result = JSON.parse(text);
+  if (result?.error_code != null && result.error_code !== 0) throw new Error("Sumber resmi menolak permintaan; periksa sesi API yang dikonfigurasi.");
+  return result;
 }
 
 async function searchOutlets(url, env) {
@@ -95,8 +97,8 @@ async function searchOutlets(url, env) {
       category: store.category || "",
       lat: Number(store.latitude) || null,
       lng: Number(store.longitude) || null,
-      isOpen: store.is_open === true && store.available === 1 && store.status === "Active",
-      openStatus: store.open_status || (store.is_open ? "Buka" : "Outlet sedang tutup"),
+      isOpen: store.is_open === false ? false : store.is_open === true && store.available === 1 && store.status === "Active" ? true : null,
+      openStatus: store.open_status || (store.is_open === false ? "Outlet sedang tutup" : ""),
       openTime: store.open || "",
       closeTime: store.real_close_time || store.close || "",
       phone: store.phone || "",
@@ -104,7 +106,23 @@ async function searchOutlets(url, env) {
 
   const total = Number(raw?.data?.total) || outlets.length;
   const pages = Number(raw?.data?.pages) || 1;
-  return jsonResponse({ outlets, total, page, hasMore: page < pages });
+  return jsonResponse({ outlets, total, page, hasMore: page < pages, source: "kopken-official", checkedAt: new Date().toISOString() });
+}
+
+async function loadOutletStatus(url, env) {
+  const code = url.searchParams.get('outletCode') || url.searchParams.get('store_code') || '';
+  if (!/^[a-zA-Z0-9._-]{2,80}$/.test(code)) return jsonResponse({ok:false,error:'Kode outlet tidak valid'},400);
+  const keyword = (url.searchParams.get('outletName') || url.searchParams.get('keyword') || code).trim();
+  for (let page=1; page<=5; page++) {
+    const search = new URL(url);search.searchParams.set('keyword',keyword);search.searchParams.set('page',String(page));
+    const response = await searchOutlets(search,env);const result = await response.json();
+    const outlet = result.outlets.find(outlet => outlet.code === code);
+    if (outlet) return jsonResponse({outletCode:code,source:'kopken-official',
+      status:outlet.isOpen === true ? 'open' : outlet.isOpen === false ? 'closed' : 'unknown',
+      message:outlet.openStatus,checkedAt:new Date().toISOString()});
+    if (!result.hasMore) break;
+  }
+  return jsonResponse({outletCode:code,source:'kopken-official',status:'unknown',message:'Identitas outlet belum ditemukan pada hasil sumber resmi.',checkedAt:new Date().toISOString()});
 }
 
 export function normalizeMenuResponse(raw, outletCode, accountId = null) {
@@ -166,7 +184,10 @@ export default {
       if (isMenuPost) {
         try { body = await request.json(); } catch { return jsonResponse({ok:false,error:'Body harus berupa JSON yang valid'},400); }
       }
-      return url.pathname === "/outlets" ? await searchOutlets(url, env) : await loadMenu(url, env, body);
+      if (url.pathname === '/outlets') return await searchOutlets(url,env);
+      if (url.pathname === '/status') return await loadOutletStatus(url,env);
+      if (['/','/menu','/api/v1/menu'].includes(url.pathname)) return await loadMenu(url,env,body);
+      return jsonResponse({ok:false,error:'Endpoint tidak ditemukan'},404);
     } catch (error) {
       return jsonResponse({ ok:false,error: error.message || "API sedang tidak tersedia" }, 502);
     }

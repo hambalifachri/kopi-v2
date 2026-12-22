@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import worker from '../cloudflare/kopken-api-worker.js';
+const env={KOPKEN_WTOKEN:'test',KOPKEN_CLSIGNATURE:'test',KOPKEN_AUTHORIZATION:'test',KOPKEN_APPSFLYER_ID:'configured-app',KOPKEN_DEVICE_ID:'configured-device'};
+let store={code:'KK.TEST',name:'Test',brand_and_image:[{brand_code:1}],is_open:true,available:1,status:'Active'};let errorCode=0;let calls=[];
+globalThis.fetch=async(url,options)=>{calls.push({url,headers:options.headers,body:JSON.parse(options.body)});return Response.json({error_code:errorCode,data:{store:[store],pages:1,total:1,menu_groups:[]}})};
+async function run(path){return worker.fetch(new Request('https://worker.test'+path),env)};
+let r=await run('/status?outletCode=KK.TEST&outletName=Test');assert.equal((await r.json()).status,'open');
+store={...store,is_open:false};assert.equal((await(await run('/status?outletCode=KK.TEST')).json()).status,'closed');
+store={...store,is_open:undefined};assert.equal((await(await run('/status?outletCode=KK.TEST')).json()).status,'unknown');
+assert.equal((await(await run('/status?outletCode=OTHER')).json()).status,'unknown');
+errorCode=401;r=await run('/outlets?keyword=Test');assert.equal(r.status,502);assert.equal((await r.json()).ok,false);
+errorCode=0;await run('/?outletCode=KK.TEST');assert.equal(calls.at(-1).headers.deviceid,'configured-device');assert.equal(calls.at(-1).headers.appsflyer_id,'configured-app');
+assert.equal((await run('/does-not-exist')).status,404);console.log('Official worker status identity, unknown availability, rejected session and coherent configured headers passed');
