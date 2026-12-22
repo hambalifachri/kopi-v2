@@ -4,3 +4,8 @@
 vsphone-output/
 tools/kopken-menu-sync/logs/
 tools/kopken-menu-sync/cache/
+
+.wrangler/
+node_modules/.cache/
+.dev.vars
+.dev.vars.*
