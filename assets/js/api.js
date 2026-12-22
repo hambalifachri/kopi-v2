@@ -166,6 +166,18 @@ function setKopiKenanganOutletState(patch) {
 
 let outletStatusRequestId = 0;
 
+function getKopkenScheduleInfo(outlet, now = new Date()) {
+  const schedule=outlet?.pickupSchedule||outlet?.schedule;
+  const parse=value=>{const m=String(value||'').match(/^(\d{1,2})[.:](\d{2})$/);if(!m)return null;const h=Number(m[1]),n=Number(m[2]);return h<=24&&n<60&&(h<24||n===0)?h*60+n:null;};
+  const start=parse(schedule?.open),end=parse(schedule?.close);
+  if(start===null||end===null||start===end)return null;
+  const zone=typeof getPickupTimeZone==='function'?getPickupTimeZone(outlet):{id:'Asia/Jakarta',label:'WIB'};
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone.id,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+  const minute=Number(parts.find(p=>p.type==='hour').value)*60+Number(parts.find(p=>p.type==='minute').value);
+  const open=start<end?minute>=start&&minute<end:minute>=start||minute<end;
+  return {open,label:open?'BUKA SESUAI JADWAL':'TUTUP SESUAI JADWAL',detail:schedule.open+'–'+schedule.close+' '+zone.label+' · perkiraan jadwal, status live belum terverifikasi'};
+}
+
 function renderKopkenOutletLiveStatus() {
   const label = document.getElementById("kopkenOutletLiveStatus");
   if (!label) return;
@@ -185,6 +197,8 @@ function renderKopkenOutletLiveStatus() {
       : "waktu sinkron tidak tersedia";
     label.textContent = `Menu cadangan · data terakhir disinkron ${updated} WIB · status buka/tutup belum live.`;
   }
+  const scheduleInfo=status === "unknown" ? getKopkenScheduleInfo(outlet) : null;
+  if (scheduleInfo) label.textContent=scheduleInfo.label+" · "+scheduleInfo.detail;
   if (outlet.pickupMessage && (status === "closed" || status === "onsite_only")) {
     label.textContent += ` · ${outlet.pickupMessage}`;
   }
@@ -193,9 +207,9 @@ function renderKopkenOutletLiveStatus() {
 async function refreshKopkenOutletStatus(code) {
   const { outletName, searchKeyword } = window.kopiKenanganOutletState;
   const requestId = ++outletStatusRequestId;
-  setKopiKenanganOutletState({ pickupStatus: "checking", pickupMessage: "" });
+  setKopiKenanganOutletState({ pickupStatus: "checking", pickupMessage: "", pickupSchedule: null });
   renderKopkenOutletLiveStatus();
-  let status = "unknown", message = "";
+  let status = "unknown", message = "", schedule = null;
   try {
     const params = new URLSearchParams({ action: "status", outletCode: code, outletName });
     if (searchKeyword) params.set("searchKeyword", searchKeyword);
@@ -204,13 +218,14 @@ async function refreshKopkenOutletStatus(code) {
     });
     if (!response.ok) throw new Error("Status outlet tidak tersedia");
     const result = await response.json();
+    if (result.outletCode === code) schedule=result.schedule||null;
     if (result.outletCode === code && ["open", "closed", "onsite_only"].includes(result.status)) {
       status = result.status;
       message = typeof result.message === "string" ? result.message.slice(0, 120) : "";
     }
   } catch { /* An unavailable check is not a closed outlet. */ }
   if (requestId === outletStatusRequestId && window.kopiKenanganOutletState.outletCode === code) {
-    setKopiKenanganOutletState({ pickupStatus: status, pickupMessage: message });
+    setKopiKenanganOutletState({ pickupStatus: status, pickupMessage: message, pickupSchedule: schedule });
     renderKopkenOutletLiveStatus();
     if (typeof renderMenu === "function") renderMenu();
   }
@@ -874,7 +889,9 @@ function renderOutletResults(outlets, keyword = "") {
       outlet.isOpen = result.status === "open" ? true : closed ? false : null;
       statusElement.textContent = result.status === "open" ? "BUKA" : result.status === "closed" ? "TUTUP"
         : result.status === "onsite_only" ? "PESAN DI OUTLET" : "STATUS BELUM TERSEDIA";
-      statusElement.className = result.status === "open" ? "outlet-open-status" : closed ? "outlet-closed-status" : "outlet-unknown-status";
+      const scheduleInfo=result.status === "unknown" ? getKopkenScheduleInfo({...outlet,schedule:result.schedule}) : null;
+      if(scheduleInfo){statusElement.textContent=scheduleInfo.label;statusElement.title=scheduleInfo.detail;}
+      statusElement.className = scheduleInfo ? "outlet-schedule-status" : result.status === "open" ? "outlet-open-status" : closed ? "outlet-closed-status" : "outlet-unknown-status";
       button.disabled = closed && window.ADMIN_CATALOG_MODE !== true;
       button.classList.toggle("outlet-result-closed", closed);
     } catch {

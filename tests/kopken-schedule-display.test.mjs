@@ -1,0 +1,6 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const s=fs.readFileSync(new URL('../assets/js/api.js',import.meta.url),'utf8');const a=s.indexOf('function getKopkenScheduleInfo('),b=s.indexOf('function renderKopkenOutletLiveStatus',a);const ctx={Intl,Date,getPickupTimeZone:o=>o.zone||{id:'Asia/Jakarta',label:'WIB'}};vm.createContext(ctx);vm.runInContext(s.slice(a,b),ctx);
+const outlet={schedule:{open:'07.00',close:'21.30'}};assert.equal(ctx.getKopkenScheduleInfo(outlet,new Date('2026-12-22T11:00:00Z')).open,true);assert.equal(ctx.getKopkenScheduleInfo(outlet,new Date('2026-12-22T15:00:00Z')).open,false);assert.match(ctx.getKopkenScheduleInfo(outlet).detail,/belum terverifikasi/);
+const overnight={schedule:{open:'22:00',close:'04:00'}};assert.equal(ctx.getKopkenScheduleInfo(overnight,new Date('2026-12-22T18:00:00Z')).open,true);
+assert.equal(ctx.getKopkenScheduleInfo({schedule:{open:'bad',close:'21.00'}}),null);
+assert.equal(ctx.getKopkenScheduleInfo({...outlet,zone:{id:'Asia/Makassar',label:'WITA'}},new Date('2026-12-22T13:45:00Z')).open,false);console.log('Schedule badges are explicitly estimated and respect timezone, overnight hours and invalid schedules');
