@@ -43,9 +43,10 @@ async function fetchStoreSettings(requireFresh = false) {
           || Number(settings.kopken_minimum_official_total) <= 0) {
         throw new Error("Aturan pesanan belum valid. Hubungi admin sebelum transfer.");
       }
-      const minimumEnabled = settings.kopken_minimum_enabled;
+      const minimum70Enabled = settings.kopken_minimum_70000_enabled === true;
+      const minimumEnabled = minimum70Enabled || settings.kopken_minimum_enabled;
       const max3ItemsEnabled = settings.kopken_max_3_items_enabled === true;
-      const configuredTotal = Number(settings.kopken_minimum_official_total);
+      const configuredTotal = minimum70Enabled ? 70000 : Number(settings.kopken_minimum_official_total);
       const batchRulesChanged = !storeSettingsReady
         || minimumEnabled !== kopkenMinimumEnabled
         || max3ItemsEnabled !== kopkenMax3ItemsEnabled

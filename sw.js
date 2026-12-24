@@ -1,11 +1,11 @@
-const CACHE_NAME = 'fachrindah-pwa-v101-splash-static';
+const CACHE_NAME = 'fachrindah-pwa-v102-minimum70';
 const urlsToCache = [
   './',
   './index.html',
   './supabase-config.js?v=20261219-project',
   './styles.css?v=20261113-outlet-status',
   './menu-data.js?v=20261219-price-9000',
-  './script.js?v=20261221-name-validation',
+  './script.js?v=20261224-minimum70',
   './assets/js/payment-qris.js?v=20261106-1',
   './assets/js/api.js?v=20261222-splash-static',
   './assets/js/order-queue.js?v=20261219-project',

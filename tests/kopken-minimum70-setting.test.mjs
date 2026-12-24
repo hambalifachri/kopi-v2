@@ -1,0 +1,12 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const src=fs.readFileSync(new URL('../script.js',import.meta.url),'utf8');let settings={kopken_minimum_enabled:true,kopken_minimum_official_total:50000,kopken_max_3_items_enabled:false,kopken_minimum_70000_enabled:false};
+const ctx={window:{supabase:{createClient:()=>({from:()=>({select:()=>({limit:async()=>({data:[settings],error:null})})})})}},cart:new Map(),updatePromoLabelVisibility:()=>{},console,AbortSignal};vm.createContext(ctx);vm.runInContext(src.slice(0,src.indexOf('// Jalankan saat web dibuka')),ctx);
+const values=()=>vm.runInContext('({enabled:kopkenMinimumEnabled,total:kopkenMinimumOfficialTotal})',ctx);
+await ctx.fetchStoreSettings(true);assert.equal(values().total,50000);
+settings={...settings,kopken_minimum_enabled:false,kopken_minimum_70000_enabled:true};await ctx.fetchStoreSettings(true);assert.equal(values().enabled,true);assert.equal(values().total,70000);
+settings={...settings,kopken_minimum_enabled:true};await ctx.fetchStoreSettings(true);assert.equal(values().total,70000);
+const start=src.indexOf('function getKopkenBatchGuidance()');vm.runInContext(src.slice(start,src.indexOf('\n}',start)+2),ctx);
+ctx.getCartBrandId=()=> 'kopi-kenangan';ctx.isDisabledKopkenBundle=()=>false;ctx.isRegularOnlyKopkenItem=()=>false;ctx.rupiah=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});ctx.cart.set('test',{name:'Test',qty:1});
+let total=69999;ctx.buildStoredOrderBatches=()=>[{number:1,voucherEligibleTotal:total,items:[{qty:1}]}];assert(ctx.getKopkenBatchGuidance().error);for(total of [70000,75000,78000])assert.equal(ctx.getKopkenBatchGuidance().error,'');total=78001;assert(ctx.getKopkenBatchGuidance().error);
+settings={...settings,kopken_minimum_70000_enabled:false};ctx.cart.clear();await ctx.fetchStoreSettings(true);assert.equal(values().total,50000);assert.equal(values().enabled,true);settings={...settings,kopken_minimum_enabled:false};await ctx.fetchStoreSettings(true);assert.equal(values().enabled,false);
+console.log('Minimum 70k switch overrides 50k, validates each batch, and restores existing settings when disabled');
