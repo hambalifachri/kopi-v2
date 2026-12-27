@@ -3,10 +3,10 @@ import { rows } from '../api/kopken.js';
 export const TOMORO_SOURCE = 'tomoro-akzara';
 const excluded = /ice[ -]?cream|es krim|frapp|master[ ._-]*s[ ._-]*o[ ._-]*e|\bsoe\b|jujutsu|kaisen|collab|kolaborasi|character cup|limited edition|one piece|sanrio|pokemon/i;
 
-export function tomoroProducts(master, stock) {
+export function tomoroProducts(master, stock, sharedCatalog = false) {
   const inventory = new Map(stock.map(item => [String(item.product_code), item]));
   return master.flatMap(item => {
-    const entry = inventory.get(String(item.product_code));
+    const entry = sharedCatalog ? {small_price: item.small_price} : inventory.get(String(item.product_code));
     const label = [item.name, ...(item.categories || [])].join(' ');
     if (!entry || entry.is_sold_out === true || item.is_small_available !== true
       || !(Number(entry.small_price) > 0) || excluded.test(label)) return [];
@@ -37,10 +37,10 @@ export async function readAkzaraTomoro(action, params) {
     code: 'eq.' + code, is_active: 'eq.true', limit: '1' });
   if (!outlet.length || /bandara|airport|soekarno.?hatta|ngurah rai|juanda international|apt pranoto/i.test(outlet[0].name + ' ' + (outlet[0].address || ''))) throw Error('Outlet Tomoro tidak tersedia');
   const [master, stock] = await Promise.all([
-    rows('menu_items', { select: 'name,product_code,categories,image_url,is_small_available', brand: 'eq.tomoro', is_available: 'eq.true', limit: '1000' }),
+    rows('menu_items', { select: 'name,product_code,categories,image_url,is_small_available,small_price', brand: 'eq.tomoro', is_available: 'eq.true', limit: '1000' }),
     rows('store_menus', { select: 'product_code,small_price,is_sold_out', store_code: 'eq.' + code, limit: '1000' }),
   ]);
-  if (!stock.length) throw Error('Menu outlet belum tersedia');
-  return { source: TOMORO_SOURCE, outletCode: code, menu: tomoroProducts(master, stock),
-    updatedAt: outlet[0].last_sync_at || null, sharedCatalog: false };
+  const sharedCatalog = stock.length === 0;
+  return { source: TOMORO_SOURCE, outletCode: code, menu: tomoroProducts(master, stock, sharedCatalog),
+    updatedAt: outlet[0].last_sync_at || null, sharedCatalog };
 }
