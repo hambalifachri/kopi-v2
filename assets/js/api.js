@@ -1492,7 +1492,7 @@ function buildTomoroUiCapturedMenu(payload) {
 }
 
 function buildTomoroLiveMenu(payload) {
-  if (payload.source === "tomoro-cache") {
+  if (["tomoro-cache", "tomoro-akzara"].includes(payload.source)) {
     const excluded = /ice[ -]?cream|es krim|frapp|jujutsu|kaisen|collab|kolaborasi|character cup|limited edition|one piece|sanrio|pokemon/i;
     const products = collectTomoroProducts(payload.menu).filter(product => {
       const label = [product.productName, product.menuName, product.goodsName, product.name,
@@ -1540,10 +1540,11 @@ async function loadLiveBrandMenu(brandId, outletCode) {
       ? "Katalog Tomoro belum punya minuman Small yang cocok dengan promo dan daftar harga."
       : "Tidak ada menu yang cocok di outlet ini");
     replaceLiveBrandMenu(brandId, items);
-    setLiveBrandOutletState(brandId, { menuLoading: false, menuLoaded: true, source: ["tomoro-cache", "fore-cache"].includes(data.source) ? data.source : "live" });
+    setLiveBrandOutletState(brandId, { menuLoading: false, menuLoaded: true, source: ["tomoro-cache", "tomoro-akzara", "fore-cache"].includes(data.source) ? data.source : "live" });
     if (typeof activeBrandId === "undefined" || activeBrandId === brandId) {
       setLiveBrandHint(data.source === "fore-cache" ? `${items.length} menu dari katalog cadangan Fore. Stok perlu dikonfirmasi di outlet.` : data.sharedCatalog
         ? `${items.length} menu dari katalog umum Tomoro. Stok perlu dikonfirmasi di outlet.`
+        : data.source === "tomoro-akzara" ? `${items.length} menu Small dari katalog outlet. Stok mengikuti pembaruan sumber.`
         : `${items.length} menu tersedia sesuai outlet terpilih.`);
     }
   } catch (error) {

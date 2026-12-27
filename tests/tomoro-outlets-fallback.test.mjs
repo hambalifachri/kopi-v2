@@ -3,7 +3,7 @@ import handler from '../api/tomoro.js';
 
 let cacheAvailable = true;
 globalThis.fetch = async (url, options) => {
-  if (String(url).startsWith('https://cingops.com/')) return { ok: false };
+  if (String(url).startsWith('https://db.akzara.id/')) return { ok: false };
   const query = new URL(url);
   assert.equal(query.searchParams.get('select'), 'store_code,store_name,store_address');
   assert.equal(options.headers.apikey, 'public-test');
