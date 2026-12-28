@@ -20,7 +20,7 @@ assert.equal(normal.get('kopiFachrindahCart'),'keep-customer-cart');assert(separ
 const text=ctx.window.checkoutService.buildMessage({name:'Fachri',pickup:'Sekarang',plastic:true,note:'Tolong kabari'},[{number:1,voucherKind:'no_minimum',items:[...ctx.cart.values()]}],{outletCode:'KK.TEST',outletName:'Ruko Test',outletAddress:'Bekasi'});
 assert.match(text,/2x Spanish Latte/);assert.match(text,/Size: Large/);assert.match(text,/Sugar: Less Sugar/);
 assert.match(text,/Pisah es/);assert(text.includes('*Plastik:* Ya'));assert.match(text,/KK.TEST/);
-assert(text.includes('Tanpa minimal'));assert.match(text,/5.500/);assert(text.includes('TOTAL FEE JASA'));assert(!text.includes('13500'));assert.match(text,/belum ada pembayaran/);
+assert(text.includes('Tanpa minimal'));assert.match(text,/5.500/);assert(text.includes('TOTAL FEE JASA'));assert(!text.includes('13500'));assert.match(text,/belum diverifikasi admin/);
 vm.runInContext(extract('getOptionPriceText'),ctx);assert.equal(ctx.getOptionPriceText({priceDelta:6000},{}),'');
 const start=main.indexOf('goCheckoutButton.addEventListener("click", async () => {');
 assert(main.slice(start,start+230).includes('return window.checkoutService.openDetails()'));

@@ -27,3 +27,5 @@
 .checkout-service-mode .reviews-section,.checkout-service-mode .info-action-cards,.checkout-service-mode #brandChooserModal,.checkout-service-mode #installAppContainer{display:none!important}
 
 .service-fees{padding:14px;border:1px solid #e4d5c9;border-radius:12px;background:#fff8f0;margin-top:14px}.service-fees h3{margin:0 0 10px}.service-fees p{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0}.service-fees small{line-height:1.5;display:block}
+
+.service-qris{border-top:1px solid #e4d5c9;margin-top:20px;padding-top:12px}.service-qris img{display:block;width:100%;max-width:300px;height:auto;margin:14px auto;background:white}.service-qris>a{display:block;text-align:center;color:#9e271f;font-weight:700;padding:10px}.service-qris p{font-size:.9rem;line-height:1.6}
