@@ -11,7 +11,7 @@ export function tomoroProducts(master, stock, sharedCatalog = false) {
     if (!entry || entry.is_sold_out === true || item.is_small_available !== true
       || !(Number(entry.small_price) > 0) || excluded.test(label)) return [];
     return [{ name: item.name, product_code: item.product_code, categories: item.categories,
-      imageUrl: item.image_url, catalog_only: true, smallAvailable: true }];
+      imageUrl: item.image_url, officialSmallPrice: Number(entry.small_price), catalog_only: true, smallAvailable: true }];
   });
 }
 

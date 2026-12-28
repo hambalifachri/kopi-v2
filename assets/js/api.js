@@ -1416,7 +1416,20 @@ function getTomoroCapturedOldPrice(product) {
 
 function getLocalTomoroMenuByName() {
   cacheOriginalLiveBrandMenus();
-  return new Map((originalLiveBrandMenus?.tomoro || []).map((item) => [normalizedLiveName(item.name), item]));
+  const byName = new Map((originalLiveBrandMenus?.tomoro || []).map((item) => [normalizedLiveName(item.name), item]));
+  const aliases = {
+    "Chocolate Signature": "Chocolate",
+    "Chocolate Oat Latte": "Choco Oat Latte",
+    "Chocolate Cheese Cloud": "Cheese Cloud Chocolate",
+    "Chocolate Salted Cloud": "Sea Salt Cloud Chocolate",
+    "Matcha Salted Cloud": "Sea Salt Cloud Matcha Latte",
+    "Matcha Strawberry Latte": "Strawberry Matcha Latte",
+  };
+  for (const [current, previous] of Object.entries(aliases)) {
+    const item = byName.get(normalizedLiveName(previous));
+    if (item && !byName.has(normalizedLiveName(current))) byName.set(normalizedLiveName(current), item);
+  }
+  return byName;
 }
 
 function isTomoroLiterMenu(product) {
@@ -1443,7 +1456,7 @@ function isTomoroDrinkMenu(product) {
   if (isTomoroLiterMenu(product)) return false;
   if (/sticker|keychain|e-money|emoney|merch|merchandise|tumbler|cup|totebag|bag|voucher|bundle/.test(name)) return false;
   if (/food|rice|sandwich|toast|croissant|donut|cake|bun|bread|pastry|muffin|chicken|beef|sausage|cheese roll/.test(name)) return false;
-  return /americano|espresso|cappuccino|caffe|coffee|kopi|latte|macchiato|pistachio|aren|caramel|coconut|spanish|oat|matcha|tea|yakult|lychee|lemon|peach|strawberry|grapefruit|refresh|soda|chocolate|cocoa|milk|hojicha|frappe|smoothie/.test(name);
+  return product.smallAvailable === true || /americano|espresso|cappuccino|caffe|coffee|kopi|latte|macchiato|pistachio|aren|caramel|coconut|spanish|oat|matcha|tea|yakult|lychee|lemon|peach|strawberry|grapefruit|refresh|soda|chocolate|cocoa|milk|hojicha|frappe|smoothie/.test(name);
 }
 
 function buildTomoroUiCapturedMenu(payload) {
@@ -1466,13 +1479,26 @@ function buildTomoroUiCapturedMenu(payload) {
     const key = normalizedLiveName(name);
     const localItem = localByName.get(key);
     if (product.catalog_only === true) {
-      if (!localItem || !(Number(localItem.price) > 0) || product.isSoldOut === true || seen.has(key)) return [];
+      const officialSmallPrice = firstNumber(product.officialSmallPrice);
+      const price = firstNumber(localItem?.price) || (product.smallAvailable === true && officialSmallPrice
+        ? Math.round(officialSmallPrice / 2) + 5000 : 0);
+      if (!price || product.isSoldOut === true || seen.has(key)) return [];
       seen.add(key);
-      return [{ ...localItem, image: product.imageUrl || localItem.image, liveOutletMenu: true,
-        options: cloneGroups(localItem.options || optionGroups).map(group => group.key === "cupSize"
+      return [{
+        ...localItem,
+        id: localItem?.id || `tomoro-live-${normalizeApiText(product.product_code || name)}`,
+        brand: "tomoro",
+        group: localItem?.group || tomoroUiMenuGroup(product),
+        name,
+        price,
+        oldPrice: officialSmallPrice || localItem?.oldPrice,
+        image: imageFor(name, product),
+        liveOutletMenu: true,
+        options: cloneGroups(localItem?.options || optionGroups).map(group => group.key === "cupSize"
           ? { ...group, options: (group.options || []).filter(option => option.value === "Small") } : group),
       }];
     }
+
     const price = localItem?.price || getTomoroCapturedPrice(product);
     const oldPrice = getTomoroCapturedOldPrice(product) || localItem?.oldPrice || price;
     if (!name || !price || seen.has(key)) return [];

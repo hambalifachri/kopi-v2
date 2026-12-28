@@ -41,7 +41,7 @@ const context={Map,Set,Number,Array,String,Boolean,Object,RegExp,
  cacheOriginalLiveBrandMenus(){},originalLiveBrandMenus:{tomoro:[{id:'aren',name:'TOMORO Aren Latte',price:15000,oldPrice:21000}]},
  BRANDS_DATA:[{id:'tomoro',defaultOptions:[{key:'cupSize',options:[{value:'Small'},{value:'Regular'}]}]}]};
 vm.createContext(context);
-for(const name of ['normalizedLiveName','collectTomoroProducts','getTomoroCapturedPrice','getTomoroCapturedOldPrice','getLocalTomoroMenuByName','isTomoroLiterMenu','isTomoroDrinkMenu','buildTomoroUiCapturedMenu','buildTomoroLiveMenu']){
+for(const name of ['normalizedLiveName','tomoroUiMenuGroup','collectTomoroProducts','getTomoroCapturedPrice','getTomoroCapturedOldPrice','getLocalTomoroMenuByName','isTomoroLiterMenu','isTomoroDrinkMenu','buildTomoroUiCapturedMenu','buildTomoroLiveMenu']){
  const start=source.indexOf('function '+name+'('),end=source.indexOf('\n}',start)+2;vm.runInContext(source.slice(start,end),context);
 }
 emptyStock=true;
@@ -54,3 +54,23 @@ const menu=vm.runInContext('buildTomoroLiveMenu(payload)',context);
 assert.equal(menu.length,1);assert.equal(menu[0].price,15000);assert.equal(menu[0].image,product.image_url);
 assert.deepEqual(Array.from(menu[0].options[0].options,o=>o.value),['Small']);
 console.log('Tomoro Akzara: exact outlet stock, Small/promo filtering, stale status, own prices and client rendering passed');
+
+context.originalLiveBrandMenus.tomoro.push({id:'chocolate',name:'Chocolate',price:17000,oldPrice:24000});
+context.payload={source:'tomoro-akzara',menu:[{name:'Chocolate Signature',catalog_only:true}]};
+const renamed=vm.runInContext('buildTomoroLiveMenu(payload)',context);
+assert.equal(renamed[0].name,'Chocolate Signature');assert.equal(renamed[0].price,17000);
+
+context.payload={source:'tomoro-akzara',menu:[
+ {name:'Triple Pistachio Matcha',product_code:'TRIPLE',catalog_only:true,smallAvailable:true,officialSmallPrice:32000,imageUrl:'https://example.test/triple.png'},
+ {name:'Choco Mont Blanc',product_code:'MONT',catalog_only:true,smallAvailable:true,officialSmallPrice:29000},
+ {name:'Matcha Frappe',catalog_only:true,smallAvailable:true,officialSmallPrice:30000},
+ {name:'Price missing',catalog_only:true,smallAvailable:true},
+ {name:'No Small',catalog_only:true,officialSmallPrice:30000}
+]};
+const added=vm.runInContext('buildTomoroLiveMenu(payload)',context);
+assert.deepEqual(Array.from(added,p=>p.name),['Triple Pistachio Matcha','Choco Mont Blanc']);
+assert.deepEqual(Array.from(added,p=>p.price),[21000,19500]);
+assert.equal(added[0].image,'https://example.test/triple.png');
+assert(added.every(p=>p.brand==='tomoro'&&p.options[0].options.length===1&&p.options[0].options[0].value==='Small'));
+assert.equal(added[0].oldPrice,32000);
+console.log('New Tomoro menus use official Small price / 2 + 5000; existing and renamed menu prices stay unchanged');
