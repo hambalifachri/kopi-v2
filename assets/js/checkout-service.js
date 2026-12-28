@@ -4,7 +4,7 @@ window.checkoutService = {
     return {no_minimum:{label:'Tanpa minimal',fee:5500},minimum_50000:{label:'Minimal Rp50.000',fee:4000},minimum_70000:{label:'Minimal Rp70.000',fee:3000}}[kind] || null;
   },
   getBatches(entries = [...cart.values()]) {
-    return buildStoredOrderBatches(entries);
+    return entries.length ? buildStoredOrderBatches(entries) : [];
   },
   feeSummary(batches) {
     if (!batches.length) return '';
@@ -76,7 +76,7 @@ window.checkoutService = {
   },
   init() {
     document.title = 'Jasa Checkout | kopi.fachrindah';
-    document.querySelectorAll('#menuSort option[value^="price-"]').forEach(option => option.remove());
+    document.querySelectorAll('#sortSelect option[value^="price-"]').forEach(option => option.remove());
     document.querySelector('.reviews-section')?.remove();
     const intro = document.querySelector('.price-disclaimer');
     if (intro) { intro.className = 'service-intro'; intro.innerHTML = '<h1>Jasa Checkout untuk Jasdor</h1><p>Khusus rekan jasdor yang sedang gangguan. Pilih outlet dan menu; rincian voucher serta fee disiapkan otomatis.</p><p>Fee per bagian: tanpa minimal <b>Rp5.500</b> · minimal 50rb <b>Rp4.000</b> · minimal 70rb <b>Rp3.000</b>. Harga menu tidak ditampilkan.</p>'; }

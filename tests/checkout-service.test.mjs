@@ -35,3 +35,6 @@ const mixed=ctx.window.checkoutService.buildMessage({name:'Uji',pickup:'Sekarang
  {number:3,voucherKind:'no_minimum',items:[...ctx.cart.values()]}
 ],{outletName:'Outlet',outletCode:'TEST'});
 assert.match(mixed,/12.500/);assert.match(mixed,/BAGIAN 3/);assert(!mixed.includes('13500'));
+
+assert.equal(ctx.window.checkoutService.getBatches([]).length,0);
+assert.equal(ctx.window.checkoutService.feeSummary([]),'');
