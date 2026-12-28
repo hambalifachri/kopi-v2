@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/api/jasa-checkout",
+      "destination": "/jasa-checkout",
+      "permanent": false
+    },
+    {
+      "source": "/jasa-checkout.html",
+      "destination": "/jasa-checkout",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/jasa-checkout",
+      "destination": "/api/jasa-checkout"
+    }
+  ]
+}
