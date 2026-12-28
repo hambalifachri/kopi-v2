@@ -93,7 +93,7 @@ setInterval(fetchStoreSettings, 30000);
 const storeConfig = STORE_CONFIG_DATA;
 
 function checkStoreStatus(brandId) {
-  if (window.ADMIN_CATALOG_MODE === true) return { closed: false };
+  if (window.ADMIN_CATALOG_MODE === true || window.CHECKOUT_SERVICE_MODE === true) return { closed: false };
   const now = getJakartaDate();
   const day = now.getDay(); 
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
@@ -631,7 +631,7 @@ function getKopiKenanganGateMessage() {
 
 function renderBrandTabs() {
   if (!brandTabs) return;
-  const visibleBrands = BRANDS.filter((brand) => !brand.hidden);
+  const visibleBrands = BRANDS.filter((brand) => !brand.hidden && (window.CHECKOUT_SERVICE_MODE !== true || window.CHECKOUT_SERVICE_BRANDS.includes(brand.id)));
   if (visibleBrands.length === 0) {
     brandTabs.innerHTML = "";
     return;
@@ -1029,6 +1029,7 @@ function getVisibleOptionGroups(item) {
 }
 
 function getOptionPriceText(option, item) {
+  if (window.CHECKOUT_SERVICE_MODE === true) return "";
   if (item.dynamicOutletBundle && option.priceDelta) return rupiah.format(option.priceDelta);
   if (option.priceDelta) return `+${rupiah.format(option.priceDelta)}`;
   if (option.price && option.price !== item.price) return rupiah.format(option.price);
@@ -1293,11 +1294,12 @@ function syncMenuControls(activeItems) {
 
 // FITUR PENYIMPANAN KERANJANG (ANTI-REFRESH)
 function saveCartToStorage() {
+  if (window.CHECKOUT_SERVICE_MODE === true) { sessionStorage.setItem("kopiFachrindahCheckoutServiceCart", JSON.stringify(Array.from(cart.entries()))); return; }
   (window.ADMIN_CATALOG_MODE === true ? sessionStorage : localStorage).setItem(window.ADMIN_CATALOG_MODE === true ? 'kopiFachrindahAdminCart' : 'kopiFachrindahCart', JSON.stringify(Array.from(cart.entries())));
 }
 
 function loadCartFromStorage() {
-  const saved = (window.ADMIN_CATALOG_MODE === true ? sessionStorage : localStorage).getItem(window.ADMIN_CATALOG_MODE === true ? 'kopiFachrindahAdminCart' : 'kopiFachrindahCart');
+  const saved = window.CHECKOUT_SERVICE_MODE === true ? sessionStorage.getItem('kopiFachrindahCheckoutServiceCart') : (window.ADMIN_CATALOG_MODE === true ? sessionStorage : localStorage).getItem(window.ADMIN_CATALOG_MODE === true ? 'kopiFachrindahAdminCart' : 'kopiFachrindahCart');
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -1520,6 +1522,7 @@ function renderMenu(query = "") {
 }
 
 function renderCart() {
+  if (window.CHECKOUT_SERVICE_MODE === true) return window.checkoutService.renderCart();
   const entries = [...cart.values()];
   const subtotal = entries.reduce((total, item) => total + item.price * item.qty, 0);
   const serviceFee = getServiceFee();
@@ -2035,6 +2038,7 @@ async function selectItemForOptions(id) {
 }
 
 function checkKopkenItemLimit() {
+  if (window.CHECKOUT_SERVICE_MODE === true) return "";
   // Quantity limits apply to automatic batches, never to the entire cart.
   return "";
 }
@@ -2438,7 +2442,7 @@ function buildKopkenOrderBatches(items) {
     throw new Error("Harga asli satu item harus lebih dari Rp0 dan maksimal Rp78.000. Sesuaikan menu sebelum mengirim pesanan.");
   }
   if (!items.length) return [];
-  const minimum = kopkenMinimumEnabled ? Math.max(50000, kopkenMinimumOfficialTotal) : 0;
+  const minimum = (typeof window === "undefined" || window.CHECKOUT_SERVICE_MODE !== true) && kopkenMinimumEnabled ? Math.max(50000, kopkenMinimumOfficialTotal) : 0;
   const sorted = [...items].sort((a,b) => b.batchPrice-a.batchPrice);
   const total = sorted.reduce((sum,item) => sum+item.batchPrice,0);
   // Keep the complete order together whenever one voucher can cover it.
@@ -3264,6 +3268,7 @@ continueShoppingButton.addEventListener("click", () => closeOrderModal());
 // GEMBOK REAL-TIME: Memperbaiki aksi klik tombol "Selesai, Bayar QRIS" saat testing lokal
 // Pada goCheckoutButton
 goCheckoutButton.addEventListener("click", async () => {
+  if (window.CHECKOUT_SERVICE_MODE === true) return window.checkoutService.openDetails();
   if (goCheckoutButton.disabled) return;
   goCheckoutButton.disabled = true;
   try {
@@ -3321,6 +3326,7 @@ takeawayPlasticInput?.addEventListener("change", () => renderCart());
 
 orderForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (window.CHECKOUT_SERVICE_MODE === true) return;
   const formData = new FormData(orderForm);
   const submitButton = orderForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
@@ -3407,7 +3413,7 @@ renderTestimonials();
 renderMenu();
 renderCart();
 updateResellerUi();
-if (brandChooserModal && !savedBrandId) brandChooserModal.hidden = false;
+if (brandChooserModal && !savedBrandId && window.CHECKOUT_SERVICE_MODE !== true) brandChooserModal.hidden = false;
 restoreResellerSession();
 
 // ==========================================
@@ -3504,7 +3510,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // ==========================================
 // REGISTRASI SERVICE WORKER (MESIN PWA)
 // ==========================================
-if ('serviceWorker' in navigator && window.ADMIN_CATALOG_MODE !== true) {
+if ('serviceWorker' in navigator && window.ADMIN_CATALOG_MODE !== true && window.CHECKOUT_SERVICE_MODE !== true) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
       .then(registration => {

@@ -1,0 +1,29 @@
+/* Only loaded on the unlisted checkout service page. */
+.checkout-service-mode .price,.checkout-service-mode .old-price,.checkout-service-mode .option-price,
+.checkout-service-mode .reseller-price-badge,.checkout-service-mode .sale-note,
+.checkout-service-mode #modalItemPrice,.checkout-service-mode .totals,
+.checkout-service-mode .modal-customize-total,.checkout-service-mode #openCartTotal,
+.checkout-service-mode .payment-panel,.checkout-service-mode #modalCheckoutStage,
+.checkout-service-mode #promoLabel,.checkout-service-mode .poster-hero,
+.checkout-service-mode #resellerAccessButton,.checkout-service-mode #resellerStatusBar,
+.checkout-service-mode #headerGuideButton,.checkout-service-mode #headerTestimonialButton,
+.checkout-service-mode [data-order-queue],.checkout-service-mode #modalCartBatchNotice,
+.checkout-service-mode #menuSort option[value^="price-"]{display:none!important}
+.checkout-service-mode .service-intro{padding:18px;border:1px solid #e7d8cd;border-radius:16px;background:#fff8f1;margin:12px 0}
+.checkout-service-mode .service-intro h1{font-size:1.5rem;margin:0 0 8px;color:#512918}
+.checkout-service-mode .service-intro p{margin:0;line-height:1.6}
+.service-details{border:0;border-radius:18px;max-width:560px;width:calc(100% - 24px);max-height:90dvh;padding:22px;overflow:auto;color:#422619}
+.service-details::backdrop{background:#0008}
+.service-details h2{margin:0 0 10px}.service-details p{line-height:1.6}
+.service-details label{display:block;margin:14px 0;font-weight:700}
+.service-details input,.service-details select,.service-details textarea{box-sizing:border-box;display:block;width:100%;font:inherit;padding:12px;margin-top:6px;border:1px solid #cdbbb0;border-radius:10px;background:#fff;color:#321f16}
+.service-details textarea{min-height:95px;resize:vertical}
+.service-details .service-actions{display:flex;flex-wrap:wrap;gap:10px;position:sticky;bottom:-22px;background:white;padding:14px 0}
+.service-details .service-actions>*{flex:1;min-width:140px;text-align:center;text-decoration:none}
+.service-details [role="alert"]{color:#aa221e}
+
+.checkout-service-mode .brand-tab span{display:none!important}
+
+.checkout-service-mode .reviews-section,.checkout-service-mode .info-action-cards,.checkout-service-mode #brandChooserModal,.checkout-service-mode #installAppContainer{display:none!important}
+
+.service-fees{padding:14px;border:1px solid #e4d5c9;border-radius:12px;background:#fff8f0;margin-top:14px}.service-fees h3{margin:0 0 10px}.service-fees p{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0}.service-fees small{line-height:1.5;display:block}
