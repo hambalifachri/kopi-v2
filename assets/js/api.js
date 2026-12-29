@@ -348,7 +348,7 @@ function getApiMenuGroups(rawResponse) {
 function getApiProductPrice(item, localItem) {
   const officialPrice = firstNumber(item.orig_price, item.origPrice, item.oldPrice, item.price);
   if (!officialPrice) return localItem.price || 0;
-  return Math.round(officialPrice / 2) + (officialPrice === 9000 ? 3500 : 4500);
+  return Math.round(officialPrice / 2) + 3500;
 }
 
 function getApiProductOldPrice(item, localItem) {

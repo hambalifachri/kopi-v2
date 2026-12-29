@@ -193,7 +193,7 @@ const BRANDS_DATA = [
   },
 ];
 
-const KOPKEN_PRICE_INCREASE = 1000;
+const KOPKEN_PRICE_INCREASE = 0;
 const MENU_ITEMS_DATA = [
 
 // ==========================================
@@ -2207,13 +2207,20 @@ const MENU_ITEMS_DATA = [
   },
 ];
 
-// Apply the same increase to catalogue prices used when the outlet omits a price.
+// Catalogue fallback follows the same base formula as outlet API prices.
+// Size surcharges stay at their full amount; other brands keep their own prices.
 for (const item of MENU_ITEMS_DATA) {
   if ((item.brand || "kopi-kenangan") !== "kopi-kenangan") continue;
-  for (const key of ["price", "largePrice", "jumboPrice"]) {
-    if (Number.isFinite(item[key]) && item[key] > 0) item[key] += KOPKEN_PRICE_INCREASE;
+  if ((Array.isArray(item.group) ? item.group : [item.group]).some(group => String(group).includes("promo"))) continue;
+  const official = Number(item.oldPrice);
+  const previous = Number(item.price);
+  if (!(official > 0) || !(previous > 0)) continue;
+  const price = Math.round(official / 2) + 3500;
+  for (const key of ["largePrice", "jumboPrice"]) {
+    if (Number.isFinite(item[key]) && item[key] > 0) item[key] = price + (item[key] - previous);
   }
-  if (Number(item.oldPrice) === 9000) item.price = 8000;
+  item.price = price;
+  if (item.useOutletPriceFormula) item.fixedRegularPrice = false;
 }
 
 const PRODUCT_IMAGES_DATA = {

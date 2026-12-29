@@ -11,10 +11,10 @@ const pricing = readFileSync(new URL('../assets/js/api.js', import.meta.url), 'u
 const getApiProductPrice = runInNewContext(`(${pricing})`, {
   firstNumber: (...values) => values.map(Number).find(value => value > 0),
 });
-assert.equal(getApiProductPrice({price: 22000}, {}), 15500);
-assert.equal(getApiProductPrice({orig_price: 19000}, {}), 14000);
+assert.equal(getApiProductPrice({price: 22000}, {}), 14500);
+assert.equal(getApiProductPrice({orig_price: 19000}, {}), 13000);
 assert.equal(getApiProductPrice({orig_price: 9000}, {}), 8000);
-assert.equal(getApiProductPrice({price: 10000}, {}), 9500);
+assert.equal(getApiProductPrice({price: 10000}, {}), 8500);
 assert.equal(getApiProductPrice({}, {price: 14000}), 14000, 'do not increase the local price twice');
 assert.equal(normalized.payload.data.menu_groups[0].menu_products[0].image,product.image);
 assert.equal(JSON.stringify(normalized).includes('account_id'),false);
@@ -46,3 +46,11 @@ assert(!JSON.stringify(results).includes('PRIVATE'));
 await assert.rejects(readCatalog(new URLSearchParams({action:'size-options',outletCode:'KK.TEST',productId:product.product_code}),{env,fetcher}),/ukuran/);
 await assert.rejects(readCatalog(new URLSearchParams({action:'live-menu',outletCode:'https://evil.test'}),{env,fetcher}),/outlet/);
 console.log('Kopienakeuun catalogue: matching outlet, official prices, images, private credentials, request coalescing, conservative Large and live-status handling passed');
+
+const fallbackContext={};runInNewContext(readFileSync(new URL('../menu-data.js',import.meta.url),'utf8')+';globalThis.items=MENU_ITEMS_DATA;',fallbackContext);
+for(const item of fallbackContext.items){
+ if((item.brand||'kopi-kenangan')!=='kopi-kenangan'||String(item.group).includes('promo')||!(Number(item.oldPrice)>0))continue;
+ assert.equal(item.price,Math.round(item.oldPrice/2)+3500,item.name+' fallback base price');
+}
+assert.equal(fallbackContext.items.find(i=>i.id==='tomoro-aren-latte').price,15000);
+assert.equal(fallbackContext.items.find(i=>i.id==='oatside-latte').fixedRegularPrice,false);

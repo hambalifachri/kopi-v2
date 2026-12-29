@@ -1,13 +1,13 @@
-const CACHE_NAME = 'fachrindah-pwa-v105-checkout-service';
+const CACHE_NAME = 'fachrindah-pwa-v106-kopken-3500';
 const urlsToCache = [
   './',
   './index.html',
   './supabase-config.js?v=20261219-project',
   './styles.css?v=20261113-outlet-status',
-  './menu-data.js?v=20261219-price-9000',
+  './menu-data.js?v=20261229-kopken-3500',
   './script.js?v=20261228-checkout-service',
   './assets/js/payment-qris.js?v=20261106-1',
-  './assets/js/api.js?v=20261228-tomoro-menu-prices',
+  './assets/js/api.js?v=20261229-kopken-3500',
   './assets/js/order-queue.js?v=20261219-project',
   './assets/js/best-sellers.js?v=20261030-1',
   './assets/data/best-sellers.json?v=20261030',
