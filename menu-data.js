@@ -193,7 +193,7 @@ const BRANDS_DATA = [
   },
 ];
 
-const KOPKEN_PRICE_INCREASE = 0;
+const KOPKEN_PRICE_INCREASE = 1000;
 const MENU_ITEMS_DATA = [
 
 // ==========================================
@@ -2215,7 +2215,7 @@ for (const item of MENU_ITEMS_DATA) {
   const official = Number(item.oldPrice);
   const previous = Number(item.price);
   if (!(official > 0) || !(previous > 0)) continue;
-  const price = Math.round(official / 2) + 3500;
+  const price = Math.round(official / 2) + (official === 9000 ? 3500 : 4500);
   for (const key of ["largePrice", "jumboPrice"]) {
     if (Number.isFinite(item[key]) && item[key] > 0) item[key] = price + (item[key] - previous);
   }
