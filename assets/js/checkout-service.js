@@ -44,16 +44,13 @@ window.checkoutService = {
     if (!outlet?.outletCode || !outlet?.outletName) { alert('Pilih outlet dari hasil pencarian terlebih dahulu.'); return; }
     const dialog = document.getElementById('checkoutServiceDetails');
     dialog.querySelector('[data-service-outlet]').textContent = outlet.outletName;
-    const name = dialog.querySelector('[name="customerName"]');
-    name.maxLength = getCartBrandId() === 'fore' ? 13 : 16;
-    name.pattern = getCartBrandId() === 'fore' ? '[\\p{L}]{1,13}' : '[\\p{L} ]{1,16}';
     dialog.querySelector('[data-service-result]').hidden = true;
     dialog.querySelector('[data-service-fees]').innerHTML = this.feeSummary(this.getBatches());
     refreshPickupTimeOptions();
     dialog.showModal();
   },
-  buildMessage({ name, pickup, plastic, note }, batches, outlet) {
-    const lines = ['*JASA CHECKOUT — KHUSUS JASDOR*', '', '*Brand:* ' + getCartBrandName(), '*Nama:* ' + name,
+  buildMessage({ pickup, plastic, note }, batches, outlet) {
+    const lines = ['*JASA CHECKOUT — KHUSUS JASDOR*', '', '*Brand:* ' + getCartBrandName(),
       '*Outlet:* ' + outlet.outletName, '*Kode Outlet:* ' + outlet.outletCode,
       '*Alamat:* ' + (outlet.outletAddress || '-'), '*Pickup:* ' + pickup, '*Plastik:* ' + (plastic ? 'Ya' : 'Tidak'), '', '*DAFTAR MENU*'];
     batches.forEach(batch => {
@@ -82,7 +79,7 @@ window.checkoutService = {
     if (intro) { intro.className = 'service-intro'; intro.innerHTML = '<h1>Jasa Checkout untuk Jasdor</h1><p>Khusus rekan jasdor yang sedang gangguan. Pilih outlet dan menu; rincian voucher serta fee disiapkan otomatis.</p><p>Fee per bagian: tanpa minimal <b>Rp5.500</b> · minimal 50rb <b>Rp4.000</b> · minimal 70rb <b>Rp3.000</b>. Harga menu tidak ditampilkan.</p>'; }
     const dialog = document.createElement('dialog');
     dialog.id = 'checkoutServiceDetails'; dialog.className = 'service-details';
-    dialog.innerHTML = '<form><h2>Detail Jasa Checkout</h2><p data-service-outlet></p><p>Khusus rekan jasdor. Pembayaran menu setelah voucher dikonfirmasi admin.</p><div data-service-fees></div><label>Nama<input name="customerName" required maxlength="16" autocomplete="name" placeholder="Huruf dan spasi saja"></label><label><span data-pickup-zone>Waktu pickup</span><select name="pickupTime" required><option>Sekarang</option></select></label><label>Plastik<select name="plastic"><option value="no">Tidak</option><option value="yes">Ya</option></select></label><label>Catatan pesanan<textarea name="requestNote" maxlength="500" placeholder="Opsional"></textarea></label><section class="service-qris" aria-label="Pembayaran QRIS jasa checkout"><h3>Pembayaran QRIS</h3><p>Transfer setelah admin mengonfirmasi total pembayaran. Total fee jasa belum termasuk pembayaran menu setelah voucher.</p><label>Pilih QRIS<select data-service-qris-choice><option value="1">QRIS 1 — Kukusan.Fachrindah</option><option value="2">QRIS 2 — Kopi.Fachrindah</option></select></label><img data-service-qris-image src="assets/qris-kopi-fachrindah.jpeg?v=20260728" alt="QRIS 1 Kukusan.Fachrindah"><a data-service-qris-download href="assets/qris-kopi-fachrindah.jpeg?v=20260728" download="qris-kopi-fachrindah.jpeg" target="_blank" rel="noopener">Buka / simpan QRIS</a><p>Setelah transfer, kirim foto bukti pembayaran bersama rincian pesanan ke WhatsApp admin. Pembayaran diverifikasi oleh admin.</p></section><p role="alert" data-service-error></p><div class="service-actions"><button type="button" class="secondary-button" data-service-close>Kembali</button><button type="submit" class="send-button">Siapkan Rincian WhatsApp</button></div><div data-service-result hidden><h3>Rincian siap dikirim</h3><p>Tekan tombol berikut, lalu kirim pesannya di WhatsApp. Permintaan belum masuk ke admin sebelum pesan dikirim.</p><textarea readonly aria-label="Rincian permintaan jasa checkout"></textarea><div class="service-actions"><button class="secondary-button" type="button" data-service-copy>Salin Rincian</button><a class="send-button" target="_blank" rel="noopener noreferrer" data-service-whatsapp>Buka WhatsApp Admin</a></div></div></form>';
+    dialog.innerHTML = '<form><h2>Detail Jasa Checkout</h2><p data-service-outlet></p><p>Khusus rekan jasdor. Pembayaran menu setelah voucher dikonfirmasi admin.</p><div data-service-fees></div><label><span data-pickup-zone>Waktu pickup</span><select name="pickupTime" required><option>Sekarang</option></select></label><label>Plastik<select name="plastic"><option value="no">Tidak</option><option value="yes">Ya</option></select></label><label>Catatan pesanan<textarea name="requestNote" maxlength="500" placeholder="Opsional"></textarea></label><section class="service-qris" aria-label="Pembayaran QRIS jasa checkout"><h3>Pembayaran QRIS</h3><p>Transfer setelah admin mengonfirmasi total pembayaran. Total fee jasa belum termasuk pembayaran menu setelah voucher.</p><label>Pilih QRIS<select data-service-qris-choice><option value="1">QRIS 1 — Kukusan.Fachrindah</option><option value="2">QRIS 2 — Kopi.Fachrindah</option></select></label><img data-service-qris-image src="assets/qris-kopi-fachrindah.jpeg?v=20260728" alt="QRIS 1 Kukusan.Fachrindah"><a data-service-qris-download href="assets/qris-kopi-fachrindah.jpeg?v=20260728" download="qris-kopi-fachrindah.jpeg" target="_blank" rel="noopener">Buka / simpan QRIS</a><p>Setelah transfer, kirim foto bukti pembayaran bersama rincian pesanan ke WhatsApp admin. Pembayaran diverifikasi oleh admin.</p></section><p role="alert" data-service-error></p><div class="service-actions"><button type="button" class="secondary-button" data-service-close>Kembali</button><button type="submit" class="send-button">Siapkan Rincian WhatsApp</button></div><div data-service-result hidden><h3>Rincian siap dikirim</h3><p>Tekan tombol berikut, lalu kirim pesannya di WhatsApp. Permintaan belum masuk ke admin sebelum pesan dikirim.</p><textarea readonly aria-label="Rincian permintaan jasa checkout"></textarea><div class="service-actions"><button class="secondary-button" type="button" data-service-copy>Salin Rincian</button><a class="send-button" target="_blank" rel="noopener noreferrer" data-service-whatsapp>Buka WhatsApp Admin</a></div></div></form>';
     document.body.append(dialog);
     dialog.querySelector('[data-service-qris-choice]').addEventListener('change', event => {
       const second = event.target.value === '2';
@@ -99,11 +96,11 @@ window.checkoutService = {
       event.preventDefault();
       const error = dialog.querySelector('[data-service-error]'); error.textContent = '';
       try {
-        const data = new FormData(event.target), brand = getCartBrandId();
+        const data = new FormData(event.target);
         if (!cart.size) throw Error('Keranjang kosong. Pilih menu terlebih dahulu.');
-        const name = getOrderCustomerName(data, brand), pickup = getOrderPickupTime(data), outlet = this.getOutlet();
+        const pickup = getOrderPickupTime(data), outlet = this.getOutlet();
         if (!outlet?.outletCode || !outlet?.outletName) throw Error('Pilih outlet terlebih dahulu.');
-        const message = this.buildMessage({name,pickup,plastic:data.get('plastic')==='yes',note:String(data.get('requestNote') || '').trim()},this.getBatches(),outlet);
+        const message = this.buildMessage({pickup,plastic:data.get('plastic')==='yes',note:String(data.get('requestNote') || '').trim()},this.getBatches(),outlet);
         const result = dialog.querySelector('[data-service-result]');
         result.querySelector('textarea').value = message;
         result.querySelector('[data-service-whatsapp]').href = buildWhatsappLinks('', encodeURIComponent(message)).waMeUrl;

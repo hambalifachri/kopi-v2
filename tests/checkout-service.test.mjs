@@ -17,10 +17,10 @@ const ctx={window:{CHECKOUT_SERVICE_MODE:true},document:{addEventListener(){}},c
 vm.createContext(ctx);vm.runInContext(fs.readFileSync('assets/js/checkout-service.js','utf8'),ctx);
 vm.runInContext(extract('saveCartToStorage'),ctx);ctx.saveCartToStorage();
 assert.equal(normal.get('kopiFachrindahCart'),'keep-customer-cart');assert(separate.has('kopiFachrindahCheckoutServiceCart'));
-const text=ctx.window.checkoutService.buildMessage({name:'Fachri',pickup:'Sekarang',plastic:true,note:'Tolong kabari'},[{number:1,voucherKind:'no_minimum',items:[...ctx.cart.values()]}],{outletCode:'KK.TEST',outletName:'Ruko Test',outletAddress:'Bekasi'});
+const text=ctx.window.checkoutService.buildMessage({pickup:'Sekarang',plastic:true,note:'Tolong kabari'},[{number:1,voucherKind:'no_minimum',items:[...ctx.cart.values()]}],{outletCode:'KK.TEST',outletName:'Ruko Test',outletAddress:'Bekasi'});
 assert.match(text,/2x Spanish Latte/);assert.match(text,/Size: Large/);assert.match(text,/Sugar: Less Sugar/);
 assert.match(text,/Pisah es/);assert(text.includes('*Plastik:* Ya'));assert.match(text,/KK.TEST/);
-assert(text.includes('Tanpa minimal'));assert.match(text,/5.500/);assert(text.includes('TOTAL FEE JASA'));assert(!text.includes('13500'));assert.match(text,/belum diverifikasi admin/);
+assert(text.includes('Tanpa minimal'));assert.match(text,/5.500/);assert(text.includes('TOTAL FEE JASA'));assert(!text.includes('13500'));assert(!text.includes('*Nama:*'));assert.match(text,/belum diverifikasi admin/);
 vm.runInContext(extract('getOptionPriceText'),ctx);assert.equal(ctx.getOptionPriceText({priceDelta:6000},{}),'');
 const start=main.indexOf('goCheckoutButton.addEventListener("click", async () => {');
 assert(main.slice(start,start+230).includes('return window.checkoutService.openDetails()'));
@@ -29,7 +29,7 @@ assert(main.slice(submit,submit+220).includes('if (window.CHECKOUT_SERVICE_MODE 
 console.log('Checkout service: unlisted noindex page, isolated cart, price-free WhatsApp details, no normal checkout or order submission');
 
 for(const [kind,fee] of [['no_minimum',5500],['minimum_50000',4000],['minimum_70000',3000]]) assert.equal(ctx.window.checkoutService.voucher(kind).fee,fee);
-const mixed=ctx.window.checkoutService.buildMessage({name:'Uji',pickup:'Sekarang',plastic:false,note:''},[
+const mixed=ctx.window.checkoutService.buildMessage({pickup:'Sekarang',plastic:false,note:''},[
  {number:1,voucherKind:'minimum_50000',items:[...ctx.cart.values()]},
  {number:2,voucherKind:'minimum_70000',items:[...ctx.cart.values()]},
  {number:3,voucherKind:'no_minimum',items:[...ctx.cart.values()]}
