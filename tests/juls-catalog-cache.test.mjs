@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {readJulsCache} from '../server/juls-catalog-cache.js';
+let count=0;
+globalThis.fetch=async input=>{
+ const u=new URL(input);assert.equal(u.hostname,'fhtangtfrbpixfjuspta.supabase.co');count++;
+ const code=u.searchParams.get('outlet_code')?.replace('eq.','');
+ const row={outlet_code:code||'FRESH',outlet_name:'Exact Outlet',outlet_address:'Address',juls_status_at:new Date().toISOString(),juls_status_verified:true,juls_is_open:true,juls_menu_at:new Date().toISOString(),menu:{_juls:{source:'juls'},data:{menu_groups:[{group_name:'Coffee',menu_products:[{id:'SKU',name:'Kopi',outlet_regular_price:19000,outlet_large_price:27000}]}]},official_size_options:{SKU:{largeAvailable:true,largeSurcharge:8000}}}};
+ if(code==='STALE')row.juls_status_at='2020-01-01';
+ if(code==='CLOSED')row.juls_is_open=false;
+ if(code==='CACHED')row.juls_status_verified=false;
+ return {ok:true,json:async()=>[row]};
+};
+const q=(action,code='FRESH')=>new URLSearchParams({action,outletCode:code,productId:'SKU',keyword:'exact'});
+assert.equal((await readJulsCache(q('status'))).status,'open');
+assert.equal((await readJulsCache(q('status','STALE'))).status,'unknown');
+assert.equal((await readJulsCache(q('status','CACHED'))).status,'unknown');
+assert.equal((await readJulsCache(q('status','CLOSED'))).status,'closed');
+assert.equal((await readJulsCache(q('live-menu'))).payload.data.menu_groups[0].menu_products[0].outlet_regular_price,19000);
+assert.equal((await readJulsCache(q('size-options'))).largeSurcharge,8000);
+assert.equal((await readJulsCache(q('outlets'))).outlets[0].code,'FRESH');
+const previous=count;await readJulsCache(q('status'));assert.equal(count,previous);
+console.log('Juls cache: exact outlet, official prices, actual Large delta, stale/unverified status stays unknown, short metadata cache.');
