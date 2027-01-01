@@ -250,11 +250,9 @@ window.requireKopkenPickupOpen = async function() {
   if (status !== "open") {
     const state = window.kopiKenanganOutletState;
     if (status === "unknown" && ["supabase-cache", "jasdor-splash"].includes(state.source)) {
-      const updated = state.menuUpdatedAt
-        ? new Date(state.menuUpdatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })
-        : "waktu sinkron tidak tersedia";
-      if (window.confirm(`API live Kopken sedang bermasalah. Menu memakai data cadangan yang terakhir disinkron ${updated} WIB. Status buka/tutup dan ketersediaan menu belum real-time. Tetap lanjut?`)) return;
-      throw new Error("Pesanan dihentikan karena status outlet live belum tersedia.");
+      // Cached catalogs may proceed without a technical confirmation dialog.
+      // Explicit closed/onsite-only statuses are still blocked above.
+      return;
     }
     throw new Error("Status outlet belum bisa dicek. Coba lagi sebelum bayar.");
   }
