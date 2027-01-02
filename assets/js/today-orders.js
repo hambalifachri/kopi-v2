@@ -9,11 +9,11 @@
  async function refresh(){
   hideOld();if(busy||document.hidden)return;busy=true;
   try{
-   const response=await fetch('/api/today-orders',{signal:AbortSignal.timeout(6500)});
+   const response=await fetch('/api/today-orders?v=2',{signal:AbortSignal.timeout(6500)});
    if(!response.ok)throw Error('Unavailable');
    const data=await response.json();
    if(data.day!==today()||!Array.isArray(data.orders))throw Error('Wrong day');
-   const orders=data.orders.slice(0,20).filter(row=>typeof row.name==='string'&&typeof row.outlet==='string'&&row.name&&row.outlet);
+   const orders=data.orders.slice(0,20).filter(row=>typeof row.name==='string'&&typeof row.outlet==='string'&&row.name&&row.outlet&&/^([01]\d|2[0-3])\.[0-5]\d$/.test(row.time));
    if(!orders.length){bar.hidden=true;return;}
    day=data.day;received=Date.now();
    const next=JSON.stringify(orders);
@@ -21,11 +21,11 @@
     signature=next;track.replaceChildren();
     for(let copy=0;copy<2;copy++){
      const group=document.createElement('span');group.className='today-orders__group';
-     for(const row of orders){const item=document.createElement('span');item.className='today-orders__item';const name=document.createElement('strong');name.textContent=row.name;item.append(name,document.createTextNode(' · '+row.outlet));group.append(item);}
+     for(const row of orders){const item=document.createElement('span');item.className='today-orders__item';const name=document.createElement('strong');name.textContent=(row.name.match(/^\p{L}\p{M}*/u)?.[0]||'')+'***';item.append(name,document.createTextNode(' · '+row.time+' WIB · '+row.outlet));group.append(item);}
      track.append(group);
     }
     track.style.setProperty('--ticker-seconds',Math.max(25,Math.min(150,orders.reduce((n,row)=>n+row.name.length+row.outlet.length,0)/7))+'s');
-    description.textContent='Pesanan hari ini: '+orders.map(row=>row.name+' di '+row.outlet).join('; ')+'.';
+    description.textContent='Pesanan hari ini: '+orders.map(row=>(row.name.match(/^\p{L}\p{M}*/u)?.[0]||'')+'*** pukul '+row.time+' WIB di '+row.outlet).join('; ')+'.';
    }
    bar.hidden=false;
   }catch{hideOld();}finally{busy=false;}

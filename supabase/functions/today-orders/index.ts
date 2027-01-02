@@ -8,7 +8,7 @@ Deno.serve(async req=>{
   if(!base||!key)throw Error('Not configured');
   const day=dayWindow();
   // Fixed query: no caller-controlled columns/filters; never return raw order rows.
-  const query=new URLSearchParams({select:'customer_name,customer_address,status',status:'in.(new,processing,completed)',and:`(created_at.gte.${day.start},created_at.lt.${day.end})`,order:'created_at.desc',limit:'40'});
+  const query=new URLSearchParams({select:'customer_name,customer_address,status,created_at',status:'in.(new,processing,completed)',and:`(created_at.gte.${day.start},created_at.lt.${day.end})`,order:'created_at.desc',limit:'40'});
   const response=await fetch(base+'/rest/v1/orders?'+query,{headers:{apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(4000)});
   if(!response.ok)throw Error('Unavailable');
   const rows=await response.json();if(!Array.isArray(rows))throw Error('Invalid rows');

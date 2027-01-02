@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fachrindah-pwa-v110-today-orders';
+const CACHE_NAME = 'fachrindah-pwa-v111-today-orders-masked';
 const urlsToCache = [
   './',
   './index.html',
