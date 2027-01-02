@@ -33,6 +33,7 @@
     <link rel="apple-touch-icon" href="assets/icon-192.png" />
     <link rel="stylesheet" href="assets/css/order-queue.css?v=20261014-1" />
     <link rel="stylesheet" href="assets/css/mobile-dialogs.css?v=20261207-cart-action" />
+    <link rel="stylesheet" href="assets/css/today-orders.css?v=20270102-1" />
   </head> <!-- Ini tag penutup aslinya -->
   <body>
     <main class="poster-shell">
@@ -53,6 +54,12 @@
           </button>
         </div>
       </header>
+      <section class="today-orders" data-today-orders aria-label="Pesanan hari ini" hidden>
+        <span class="today-orders__label"><span class="today-orders__dot" aria-hidden="true"></span>Pesanan hari ini</span>
+        <span class="today-orders__window" aria-hidden="true"><span class="today-orders__track" data-today-track></span></span>
+        <span class="today-orders__sr" data-today-description></span>
+        <button class="today-orders__pause" data-today-pause type="button" aria-label="Jeda teks pesanan" aria-pressed="false">Ⅱ</button>
+      </section>
       <div class="reseller-status-bar" id="resellerStatusBar" hidden>
         <div>
           <span>Harga reseller Kopi Kenangan aktif</span>
@@ -627,6 +634,7 @@
     <script src="assets/js/best-sellers.js?v=20261030-1"></script>
     <script src="assets/js/order-queue.js?v=20261220-pickup"></script>
     <script src="assets/js/mobile-dialogs.js?v=20261015-1"></script>
+    <script src="assets/js/today-orders.js?v=20270102-1"></script>
   </body>
 </html>
 

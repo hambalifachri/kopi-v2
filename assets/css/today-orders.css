@@ -1,0 +1,14 @@
+.today-orders[hidden]{display:none!important}
+.today-orders{display:flex;align-items:center;gap:12px;margin:10px 0;padding:9px 12px;border:1px solid #e5d9ca;border-radius:12px;background:#fff8ef;color:#4a2517;min-width:0;font-family:Inter,sans-serif;font-size:12px}
+.today-orders__label{display:flex;align-items:center;gap:6px;flex:none;font-size:11px;font-weight:800;white-space:nowrap}
+.today-orders__dot{width:6px;height:6px;border-radius:50%;background:#178050}
+.today-orders__window{min-width:0;flex:1;overflow:hidden}
+.today-orders__track{display:flex;width:max-content;animation:today-orders-scroll var(--ticker-seconds,40s) linear infinite;will-change:transform}
+.today-orders__group{display:flex;align-items:center;flex-shrink:0}
+.today-orders__item{white-space:nowrap;padding-right:28px}.today-orders__item::after{content:'•';color:#c4a68b;margin-left:28px}
+.today-orders__pause{flex:none;width:30px;height:30px;border:1px solid #dac7b8;border-radius:8px;background:#fff;color:#4a2517;cursor:pointer;font-size:14px}.today-orders__pause:focus-visible{outline:2px solid #287f5d;outline-offset:2px}
+.today-orders:hover .today-orders__track,.today-orders:focus-within .today-orders__track,.today-orders.is-paused .today-orders__track{animation-play-state:paused}
+.today-orders__sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@keyframes today-orders-scroll{to{transform:translateX(-50%)}}
+@media(max-width:480px){.today-orders{gap:8px;padding:7px 9px;font-size:11px}.today-orders__label{font-size:10px;max-width:72px;white-space:normal;line-height:1.3}}
+@media(prefers-reduced-motion:reduce){.today-orders__track{animation:none;transform:none;will-change:auto}.today-orders__window{overflow-x:auto}.today-orders__group+ .today-orders__group{display:none}.today-orders__pause{display:none}}
